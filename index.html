@@ -1,1023 +1,234 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
+
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kai Rooms — Multi-Room Chat</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rooms</title>
   <style>
-    /* Custom scrollbar & subtle terminal glow */
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #090d16; }
-    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #334155; }
-    .terminal-grid {
-      background-image: radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.08) 1px, transparent 0);
-      background-size: 24px 24px;
-    }
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 24px auto; padding: 0 14px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    input, button { padding: 8px 10px; font-size: 14px; }
+    #log { border: 1px solid #ccc; height: 320px; overflow: auto; padding: 10px; margin-bottom: 10px; }
+    .msg { margin: 4px 0; }
+    .meta { color: #666; font-size: 12px; }
+    #approvals button { margin-left: 6px; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col overflow-x-hidden">
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center font-mono text-emerald-400 font-semibold shrink-0">
-          .&gt;
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">Kai Rooms</h1>
-            <span id="transportBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 shrink-0">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              Multi-Room
-            </span>
-          </div>
-          <p class="text-[11px] text-slate-400 hidden sm:block truncate">Local multi-tab room sync</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <label class="hidden md:flex items-center gap-1.5 text-xs text-slate-400 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5">
-          <span class="font-mono text-slate-500">@</span>
-          <input id="defaultUserInput" type="text" maxlength="20" value="kai"
-            class="bg-transparent text-slate-100 font-mono text-xs w-24 focus:outline-none"
-            aria-label="Default username" />
-        </label>
-      </div>
+<body>
+  <div id="lobby">
+    <div class="row">
+      <input id="nick" placeholder="Nickname" />
+      <input id="roomCode" placeholder="Room code (e.g. 1234)" />
+      <button id="createBtn">Create Room</button>
+      <button id="joinBtn">Join Room</button>
     </div>
-  </header>
+  </div>
 
-  <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 terminal-grid flex flex-col">
-    <!-- LOBBY / MAIN MENU VIEW -->
-    <section id="lobbyView" class="flex-1 flex items-center justify-center py-4">
-      <div class="w-full max-w-xl bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl space-y-5">
-        <div class="space-y-1">
-          <div class="inline-flex items-center gap-2 text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full">
-            MAIN MENU
-          </div>
-          <h2 class="text-xl sm:text-2xl font-semibold tracking-tight pt-1">Create or Join a Room</h2>
-          <p class="text-sm text-slate-400">
-            Room owners approve join requests with <span class="font-mono text-slate-200">y</span> / <span class="font-mono text-slate-200">n</span>. Inside a room, use <span class="font-mono text-slate-200">/dm &lt;user&gt; &lt;msg&gt;</span> or <span class="font-mono text-slate-200">/quit</span>.
-          </p>
-        </div>
+  <div id="chat" style="display:none;">
+    <div class="row">
+      <strong id="roomLabel"></strong>
+      <button id="leaveBtn">Leave</button>
+    </div>
+    <div id="approvals"></div>
+    <div id="log"></div>
+    <div class="row">
+      <input id="msgInput" placeholder="Message or /dm nick text" style="flex:1;" />
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
 
-        <!-- Mode Selector -->
-        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950 border border-slate-800">
-          <button id="modeCreateBtn" type="button"
-            class="py-2.5 px-3 rounded-lg text-sm font-medium bg-emerald-600 text-white shadow transition flex items-center justify-center gap-2">
-            <span class="font-mono text-xs opacity-80">[c]</span> Create Room
-          </button>
-          <button id="modeJoinBtn" type="button"
-            class="py-2.5 px-3 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-900 transition flex items-center justify-center gap-2">
-            <span class="font-mono text-xs opacity-80">[j]</span> Join Room
-          </button>
-        </div>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import { getDatabase, ref, set, push, onValue, update, remove } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
 
-        <form id="lobbyForm" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="sm:col-span-2 space-y-1.5">
-              <label for="roomCodeInput" class="block text-xs font-medium text-slate-300">Room Code</label>
-              <input id="roomCodeInput" type="text" required placeholder="Enter room code"
-                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 font-mono text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500" />
-            </div>
-            <div class="space-y-1.5">
-              <label for="lobbyUserInput" class="block text-xs font-medium text-slate-300">Username</label>
-              <input id="lobbyUserInput" type="text" maxlength="20" value="kai"
-                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 font-mono text-sm text-white focus:outline-none focus:border-emerald-500" />
-            </div>
-          </div>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCh4eulvX7UPppV6NN-VeDS6ufKIz-YtpM",
+      authDomain: "chatrooms-8ffff.firebaseapp.com",
+      databaseURL: "https://chatrooms-8ffff-default-rtdb.firebaseio.com",
+      projectId: "chatrooms-8ffff",
+      storageBucket: "chatrooms-8ffff.firebasestorage.app",
+      messagingSenderId: "359862977288",
+      appId: "1:359862977288:web:b375d4a68bf6e57f5fa2bd",
+      measurementId: "G-PBW55K7BM1"
+    };
 
-          <div id="lobbyStatusBox" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-mono"></div>
+    const db = getDatabase(initializeApp(firebaseConfig));
+    const clientId = crypto.randomUUID();
+    const STEALTH_KEY = "ghost"; // Hidden trigger: type "/stealth ghost" to toggle
 
-          <button id="lobbySubmitBtn" type="submit"
-            class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-medium text-sm transition shadow-lg shadow-emerald-950/50">
-            Create Room
-          </button>
-        </form>
+    let currentRoom = null;
+    let isOwner = false;
+    let approved = false;
+    let stealth = false;
+    let realNick = "guest";
+    let unsubs = [];
 
-        <!-- Active Local Rooms Discovery -->
-        <div class="pt-3 border-t border-slate-800/80 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-400">Active Rooms</span>
-            <button id="refreshRoomsBtn" type="button" class="text-xs font-mono text-emerald-400 hover:text-emerald-300">
-              Refresh
-            </button>
-          </div>
-          <div id="activeRoomsList" class="flex flex-wrap gap-2 text-xs font-mono">
-            <span class="text-slate-500">No active rooms yet.</span>
-          </div>
-        </div>
-      </div>
-    </section>
+    const $ = (id) => document.getElementById(id);
 
-    <!-- IN-ROOM VIEW -->
-    <section id="roomView" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[72vh]">
-      <!-- Sidebar -->
-      <aside class="lg:col-span-4 xl:col-span-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
-        <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-800">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-mono text-base font-semibold text-white" id="roomCodeLabel">[----]</span>
-              <span id="roleBadge" class="px-2 py-0.5 rounded-full text-[11px] font-mono border">MEMBER</span>
-            </div>
-            <p id="roomTopicLabel" class="text-xs text-slate-400 mt-1 break-words">No topic set</p>
-          </div>
-          <button id="quitMenuBtn" type="button"
-            class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-200 transition shrink-0">
-            /quit
-          </button>
-        </div>
+    function cleanup() {
+      unsubs.forEach((fn) => fn());
+      unsubs = [];
+    }
 
-        <!-- Pending Approvals (Owner) -->
-        <div id="pendingSection" class="hidden space-y-2">
-          <div class="flex items-center justify-between text-xs font-semibold text-amber-300">
-            <span>Pending Join Requests</span>
-            <span id="pendingCount" class="font-mono px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30">0</span>
-          </div>
-          <div id="pendingList" class="space-y-2"></div>
-        </div>
+    function addLine(html) {
+      const div = document.createElement("div");
+      div.className = "msg";
+      div.innerHTML = html;
+      $("log").appendChild(div);
+      $("log").scrollTop = $("log").scrollHeight;
+    }
 
-        <!-- Members -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-300">
-            <span>Members</span>
-            <span id="memberCount" class="font-mono text-slate-500">0</span>
-          </div>
-          <ul id="memberList" class="space-y-1.5 text-xs font-mono"></ul>
-        </div>
+    function bindRoom(code, ownerFlag) {
+      cleanup();
+      currentRoom = code;
+      isOwner = ownerFlag;
+      $("lobby").style.display = "none";
+      $("chat").style.display = "block";
+      $("roomLabel").textContent = `Room ${code}${ownerFlag ? " (Owner)" : ""}`;
+      $("log").innerHTML = "";
 
-        <!-- Room Flags -->
-        <div class="mt-auto pt-3 border-t border-slate-800 flex flex-wrap gap-1.5 text-[11px] font-mono">
-          <span id="flagLock" class="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400">unlocked</span>
-          <span id="flagGhost" class="hidden px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/30 text-purple-300">ghost: ON</span>
-          <span id="flagMuted" class="hidden px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-rose-300">muted</span>
-        </div>
-      </aside>
-
-      <!-- Chat Column -->
-      <div class="lg:col-span-8 xl:col-span-9 bg-slate-900/90 border border-slate-800 rounded-2xl flex flex-col overflow-hidden min-h-[65vh]">
-        <!-- Message Log -->
-        <div id="messageLog" class="flex-1 p-4 space-y-1.5 overflow-y-auto font-mono text-xs sm:text-sm leading-relaxed"></div>
-
-        <!-- Stealth Cheat Quick-Chips -->
-        <div id="cheatChipsBar" class="hidden px-3 py-2 border-t border-slate-800/80 bg-slate-950/70 flex items-center gap-1.5 overflow-x-auto">
-          <span class="text-[11px] font-mono text-emerald-400 shrink-0 mr-1">STEALTH:</span>
-        </div>
-
-        <!-- Input Bar -->
-        <form id="chatForm" class="p-3 border-t border-slate-800 bg-slate-950/90 flex items-center gap-2">
-          <span id="promptPrefix" class="font-mono text-sm text-emerald-400 shrink-0">&gt;</span>
-          <input id="chatInput" type="text" autocomplete="off"
-            placeholder="Type a message, /dm <user> <msg>, or /quit..."
-            class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 font-mono text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500" />
-          <button type="submit"
-            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition shrink-0">
-            Send
-          </button>
-        </form>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    (() => {
-      'use strict';
-
-      const SECRET_CODE = 'kaiiscool';
-      const CHANNEL_NAME = 'kai_rooms_bc_v1';
-      const STORAGE_KEY = 'kai_rooms_state_v1';
-
-      // Client session state
-      const state = {
-        clientId: 'c_' + Math.random().toString(36).slice(2, 10),
-        defaultUser: localStorage.getItem('kai_default_user') || 'kai',
-        mode: 'CREATE', // CREATE | JOIN
-        inRoom: false,
-        roomCode: '',
-        role: 'MEMBER', // OWNER | MEMBER | STEALTH
-        username: 'kai',
-        displayName: 'kai',
-        ghostMode: false,
-        pendingRequests: [], // { reqId, name }
-      };
-
-      const bc = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
-
-      // DOM refs
-      const $ = (id) => document.getElementById(id);
-      const lobbyView = $('lobbyView');
-      const roomView = $('roomView');
-      const modeCreateBtn = $('modeCreateBtn');
-      const modeJoinBtn = $('modeJoinBtn');
-      const lobbyForm = $('lobbyForm');
-      const roomCodeInput = $('roomCodeInput');
-      const lobbyUserInput = $('lobbyUserInput');
-      const lobbySubmitBtn = $('lobbySubmitBtn');
-      const lobbyStatusBox = $('lobbyStatusBox');
-      const activeRoomsList = $('activeRoomsList');
-      const defaultUserInput = $('defaultUserInput');
-      const transportBadge = $('transportBadge');
-
-      // Storage-backed room registry (shared across same-origin tabs)
-      function loadRegistry() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : { rooms: {} };
-          return parsed && typeof parsed.rooms === 'object' ? parsed : { rooms: {} };
-        } catch {
-          return { rooms: {} };
+      const roomRef = ref(db, `rooms/${code}`);
+      unsubs.push(onValue(ref(db, `rooms/${code}/meta/closed`), (snap) => {
+        if (snap.val() && !isOwner) {
+          addLine(`<span class="meta">Room closed by owner.</span>`);
+          approved = false;
         }
-      }
+      }));
 
-      function saveRegistry(reg) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(reg));
-        } catch {
-          // Ignore quota errors
-        }
-      }
-
-      function pruneStaleClients(room, now = Date.now()) {
-        const TTL = 25000;
-        let changed = false;
-        room.members = (room.members || []).filter((m) => now - m.lastSeen < TTL);
-        room.stealthMembers = (room.stealthMembers || []).filter((m) => now - m.lastSeen < TTL);
-        room.pending = (room.pending || []).filter((p) => now - p.createdAt < 65000);
-        if (!room.members.some((m) => m.clientId === room.ownerId)) {
-          room.ownerId = room.members[0]?.clientId || null;
-          changed = true;
-        }
-        return changed;
-      }
-
-      function emitSignal(payload) {
-        const envelope = { ...payload, from: state.clientId, ts: Date.now() };
-        if (bc) {
-          try { bc.postMessage(envelope); } catch {}
-        }
-      }
-
-      function setTransportBadge() {
-        transportBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 shrink-0';
-        transportBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Multi-Room';
-      }
-
-      function syncUsernameInputs(val) {
-        const clean = (val || 'kai').replace(/[|\n\r]/g, '').trim().slice(0, 20) || 'kai';
-        state.defaultUser = clean;
-        localStorage.setItem('kai_default_user', clean);
-        defaultUserInput.value = clean;
-        if (!state.inRoom) lobbyUserInput.value = clean;
-      }
-
-      function showLobbyStatus(text, type = 'info') {
-        lobbyStatusBox.classList.remove('hidden');
-        const styles = {
-          info: 'bg-slate-950 border-slate-700 text-slate-200',
-          wait: 'bg-amber-500/10 border-amber-500/35 text-amber-300',
-          err: 'bg-rose-500/10 border-rose-500/35 text-rose-300',
-          ok: 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300',
-        };
-        lobbyStatusBox.className = `rounded-xl border px-3.5 py-2.5 text-xs font-mono ${styles[type] || styles.info}`;
-        lobbyStatusBox.textContent = text;
-      }
-
-      function setMode(mode) {
-        state.mode = mode;
-        const isCreate = mode === 'CREATE';
-        modeCreateBtn.className = isCreate
-          ? 'py-2.5 px-3 rounded-lg text-sm font-medium bg-emerald-600 text-white shadow transition flex items-center justify-center gap-2'
-          : 'py-2.5 px-3 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-900 transition flex items-center justify-center gap-2';
-        modeJoinBtn.className = !isCreate
-          ? 'py-2.5 px-3 rounded-lg text-sm font-medium bg-emerald-600 text-white shadow transition flex items-center justify-center gap-2'
-          : 'py-2.5 px-3 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-900 transition flex items-center justify-center gap-2';
-        lobbySubmitBtn.textContent = isCreate ? 'Create Room' : 'Join Room';
-        roomCodeInput.placeholder = 'Enter room code';
-      }
-
-      function renderActiveRooms() {
-        const reg = loadRegistry();
-        const codes = Object.keys(reg.rooms).filter((code) => {
-          const r = reg.rooms[code];
-          pruneStaleClients(r);
-          return (r.members && r.members.length > 0) || (r.stealthMembers && r.stealthMembers.length > 0);
+      unsubs.push(onValue(ref(db, `rooms/${code}/messages`), (snap) => {
+        $("log").innerHTML = "";
+        const data = snap.val() || {};
+        Object.values(data).forEach((m) => {
+          if (m.toId && m.toId !== clientId && m.fromId !== clientId) return;
+          const tag = m.toId ? " [DM]" : "";
+          addLine(`<span class="meta">${m.sender}${tag}:</span> ${escapeHtml(m.text)}`);
         });
-        if (!codes.length) {
-          activeRoomsList.innerHTML = '<span class="text-slate-500">No active rooms yet.</span>';
-          return;
-        }
-        activeRoomsList.innerHTML = '';
-        codes.forEach((code) => {
-          const r = reg.rooms[code];
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 transition';
-          btn.textContent = `[${code}] (${r.members.length})${r.locked ? ' 🔒' : ''}`;
-          btn.addEventListener('click', () => {
-            setMode('JOIN');
-            roomCodeInput.value = code;
-            roomCodeInput.focus();
+      }));
+
+      if (isOwner) {
+        unsubs.push(onValue(ref(db, `rooms/${code}/pending`), (snap) => {
+          const pending = snap.val() || {};
+          const box = $("approvals");
+          box.innerHTML = "";
+          Object.entries(pending).forEach(([uid, p]) => {
+            const row = document.createElement("div");
+            row.className = "msg";
+            row.innerHTML = `Join request: <strong>${escapeHtml(p.nick)}</strong>`;
+            const allow = document.createElement("button");
+            allow.textContent = "Approve";
+            allow.onclick = async () => {
+              await set(ref(db, `rooms/${code}/members/${uid}`), { nick: p.nick, approved: true });
+              await remove(ref(db, `rooms/${code}/pending/${uid}`));
+            };
+            const deny = document.createElement("button");
+            deny.textContent = "Deny";
+            deny.onclick = () => remove(ref(db, `rooms/${code}/pending/${uid}`));
+            row.append(allow, deny);
+            box.appendChild(row);
           });
-          activeRoomsList.appendChild(btn);
-        });
+        }));
+      } else {
+        unsubs.push(onValue(ref(db, `rooms/${code}/members/${clientId}`), (snap) => {
+          const val = snap.val();
+          if (val?.kicked) {
+            approved = false;
+            addLine(`<span class="meta">You were removed from the room.</span>`);
+          } else if (val?.approved && !approved) {
+            approved = true;
+            addLine(`<span class="meta">Approved. You can chat now.</span>`);
+          }
+        }));
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    $("createBtn").onclick = async () => {
+      const code = $("roomCode").value.trim().toUpperCase();
+      realNick = $("nick").value.trim() || "owner";
+      if (!code) return;
+      approved = true;
+      await set(ref(db, `rooms/${code}`), {
+        meta: { ownerId: clientId, closed: false },
+        members: { [clientId]: { nick: realNick, approved: true } }
+      });
+      bindRoom(code, true);
+    };
+
+    $("joinBtn").onclick = async () => {
+      const code = $("roomCode").value.trim().toUpperCase();
+      realNick = $("nick").value.trim() || "guest";
+      if (!code) return;
+      approved = false;
+      await set(ref(db, `rooms/${code}/pending/${clientId}`), { nick: realNick, at: Date.now() });
+      bindRoom(code, false);
+      addLine(`<span class="meta">Waiting for owner approval...</span>`);
+    };
+
+    async function sendMessage() {
+      const raw = $("msgInput").value.trim();
+      if (!raw || !currentRoom || !approved) return;
+      $("msgInput").value = "";
+
+      if (raw === `/stealth ${STEALTH_KEY}`) {
+        stealth = !stealth;
+        addLine(`<span class="meta">Display mode updated.</span>`);
+        return;
       }
 
-      function appendLog(text, kind = 'msg') {
-        const log = $('messageLog');
-        const el = document.createElement('div');
-        el.className = 'break-words whitespace-pre-wrap';
-        if (kind === 'sys') el.className += ' text-sky-300';
-        else if (kind === 'cheat') el.className += ' text-emerald-300 bg-emerald-500/5 border border-emerald-500/20 rounded-lg px-2.5 py-1.5';
-        else if (kind === 'dm') el.className += ' text-fuchsia-300';
-        else if (kind === 'event') el.className += ' text-slate-400 italic';
-        else if (kind === 'approval') el.className += ' text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5';
-        else if (kind === 'err') el.className += ' text-rose-300';
-        else el.className += ' text-slate-100';
-        el.textContent = text;
-        log.appendChild(el);
-        log.scrollTop = log.scrollHeight;
+      const displaySender = stealth ? "." : realNick;
+
+      if (isOwner && raw === "/nuke") {
+        await update(ref(db, `rooms/${currentRoom}/meta`), { closed: true });
+        return;
       }
 
-      function buildCheatChips() {
-        const bar = $('cheatChipsBar');
-        const chips = [
-          '/cheats', '/who', '/spy', '/lock', '/unlock',
-          '/shuffle', '/roll 100', '/flip', '/8ball will this work?',
-          '/ghost', '/nuke', '/as someone hi', '/echo * hello',
-          '/fakejoin guest', '/fakeleave guest', '/topic new topic',
-        ];
-        bar.innerHTML = '<span class="text-[11px] font-mono text-emerald-400 shrink-0 mr-1">STEALTH:</span>';
-        chips.forEach((cmd) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-mono text-slate-200 shrink-0 transition';
-          b.textContent = cmd;
-          b.addEventListener('click', () => {
-            $('chatInput').value = cmd + (cmd.endsWith(' ') ? '' : ' ');
-            $('chatInput').focus();
+      if (isOwner && raw.startsWith("/kick ")) {
+        const targetNick = raw.slice(6).trim();
+        onValue(ref(db, `rooms/${currentRoom}/members`), (snap) => {
+          const members = snap.val() || {};
+          Object.entries(members).forEach(([uid, m]) => {
+            if (m.nick === targetNick) update(ref(db, `rooms/${currentRoom}/members/${uid}`), { kicked: true, approved: false });
           });
-          bar.appendChild(b);
-        });
+        }, { onlyOnce: true });
+        return;
       }
 
-      function enterRoomUI(code, role, displayName, topic = '') {
-        state.inRoom = true;
-        state.roomCode = code;
-        state.role = role;
-        state.displayName = displayName;
-        state.ghostMode = false;
-        state.pendingRequests = [];
-
-        lobbyView.classList.add('hidden');
-        roomView.classList.remove('hidden');
-        $('messageLog').innerHTML = '';
-        $('roomCodeLabel').textContent = `[${code}]`;
-        $('roomTopicLabel').textContent = topic ? `Topic: ${topic}` : 'No topic set';
-        $('promptPrefix').textContent = role === 'STEALTH' ? '.>' : `${displayName}>`;
-
-        const badge = $('roleBadge');
-        if (role === 'STEALTH') {
-          badge.textContent = 'STEALTH';
-          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
-          $('cheatChipsBar').classList.remove('hidden');
-          buildCheatChips();
-        } else if (role === 'OWNER') {
-          badge.textContent = 'OWNER';
-          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/40';
-          $('cheatChipsBar').classList.add('hidden');
-        } else {
-          badge.textContent = 'MEMBER';
-          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-slate-300 border border-slate-700';
-          $('cheatChipsBar').classList.add('hidden');
-        }
-
-        appendLog(
-          role === 'STEALTH'
-            ? `In [${code}] as . (STEALTH). Type /cheats or /quit.`
-            : `In [${code}] as ${displayName} (${role}). Type /dm <user> <msg> or /quit.`,
-          'sys'
-        );
-        renderRoomSidebar();
-        $('chatInput').focus();
-      }
-
-      function returnToMenuUI(reason = 'Returned to main menu') {
-        const prevCode = state.roomCode;
-        const prevRole = state.role;
-        const prevName = state.username;
-
-        if (prevCode) {
-          const reg = loadRegistry();
-          const room = reg.rooms[prevCode];
-          if (room) {
-            room.members = (room.members || []).filter((m) => m.clientId !== state.clientId);
-            room.stealthMembers = (room.stealthMembers || []).filter((m) => m.clientId !== state.clientId);
-            if (room.ownerId === state.clientId) {
-              room.ownerId = room.members[0]?.clientId || null;
-            }
-            if (!room.members.length && !room.stealthMembers.length && !(room.pending && room.pending.length)) {
-              delete reg.rooms[prevCode];
-            }
-            saveRegistry(reg);
-            if (prevRole !== 'STEALTH') {
-              emitSignal({ type: 'BROADCAST', code: prevCode, text: `* ${prevName} left`, kind: 'event' });
-            }
-            emitSignal({ type: 'ROSTER_SYNC', code: prevCode });
-          }
-        }
-
-        state.inRoom = false;
-        state.roomCode = '';
-        state.role = 'MEMBER';
-        state.pendingRequests = [];
-        roomView.classList.add('hidden');
-        lobbyView.classList.remove('hidden');
-        showLobbyStatus(reason, 'info');
-        renderActiveRooms();
-      }
-
-      function renderRoomSidebar() {
-        if (!state.inRoom) return;
-        const reg = loadRegistry();
-        const room = reg.rooms[state.roomCode];
-        if (!room) return;
-        pruneStaleClients(room);
-
-        // Update role if ownership transferred
-        if (state.role !== 'STEALTH') {
-          state.role = room.ownerId === state.clientId ? 'OWNER' : 'MEMBER';
-          const badge = $('roleBadge');
-          if (state.role === 'OWNER') {
-            badge.textContent = 'OWNER';
-            badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/40';
-          } else {
-            badge.textContent = 'MEMBER';
-            badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-slate-300 border border-slate-700';
-          }
-        }
-
-        $('roomTopicLabel').textContent = room.topic ? `Topic: ${room.topic}` : 'No topic set';
-        $('memberCount').textContent = String(room.members.length);
-        const ul = $('memberList');
-        ul.innerHTML = '';
-        room.members.forEach((m) => {
-          const li = document.createElement('li');
-          li.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800/80';
-          const isOwner = m.clientId === room.ownerId;
-          li.innerHTML = `<span class="text-slate-200 truncate">${escapeHtml(m.name)}</span>${isOwner ? '<span class="text-[10px] text-amber-300">OWNER</span>' : ''}`;
-          ul.appendChild(li);
-        });
-
-        // Pending approvals for owner
-        const isOwner = state.role === 'OWNER';
-        const pending = isOwner ? (room.pending || []) : [];
-        $('pendingSection').classList.toggle('hidden', pending.length === 0);
-        $('pendingCount').textContent = String(pending.length);
-        const pendingList = $('pendingList');
-        pendingList.innerHTML = '';
-        pending.forEach((req) => {
-          const card = document.createElement('div');
-          card.className = 'p-2.5 rounded-xl bg-slate-950 border border-amber-500/30 space-y-2';
-          card.innerHTML = `
-            <div class="text-xs font-mono text-amber-200 flex items-center justify-between">
-              <span class="truncate">${escapeHtml(req.name)}</span>
-              <span class="text-slate-500">(${escapeHtml(req.reqId)})</span>
-            </div>
-            <div class="flex gap-1.5">
-              <button data-approve="${escapeHtml(req.reqId)}" class="flex-1 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-mono">Approve</button>
-              <button data-deny="${escapeHtml(req.reqId)}" class="flex-1 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[11px] font-mono">Deny</button>
-            </div>
-          `;
-          card.querySelector('[data-approve]').addEventListener('click', () => decidePending(req.reqId, 'ALLOW'));
-          card.querySelector('[data-deny]').addEventListener('click', () => decidePending(req.reqId, 'DENY'));
-          pendingList.appendChild(card);
-        });
-
-        const lockEl = $('flagLock');
-        lockEl.textContent = room.locked ? 'locked' : 'unlocked';
-        lockEl.className = room.locked
-          ? 'px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-300'
-          : 'px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400';
-
-        $('flagGhost').classList.toggle('hidden', !state.ghostMode);
-        const isMuted = !!(room.muted && room.muted.includes(state.username));
-        $('flagMuted').classList.toggle('hidden', !isMuted);
-      }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      function decidePending(reqId, decision) {
-        if (!state.inRoom) return;
-        const reg = loadRegistry();
-        const room = reg.rooms[state.roomCode];
-        if (!room || room.ownerId !== state.clientId) return;
-        const idx = (room.pending || []).findIndex((p) => (reqId ? p.reqId === reqId : true));
-        if (idx === -1) return;
-        const [req] = room.pending.splice(idx, 1);
-        saveRegistry(reg);
-        emitSignal({
-          type: 'APPROVAL_DECISION',
-          code: state.roomCode,
-          targetClientId: req.clientId,
-          reqId: req.reqId,
-          decision,
-        });
-        emitSignal({ type: 'ROSTER_SYNC', code: state.roomCode });
-        renderRoomSidebar();
-      }
-
-      // Lobby submit (Create / Join / Stealth)
-      lobbyForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const rawCode = roomCodeInput.value.trim().replace(/\|/g, '');
-        if (!rawCode) {
-          showLobbyStatus('Room code is required.', 'err');
-          return;
-        }
-        const user = (lobbyUserInput.value || state.defaultUser || 'kai').replace(/[|\n\r]/g, '').trim().slice(0, 20) || 'kai';
-        syncUsernameInputs(user);
-        state.username = user;
-
-        let code = rawCode;
-        let secret = '';
-        if (state.mode === 'JOIN' && rawCode.includes(',')) {
-          const splitIdx = rawCode.indexOf(',');
-          code = rawCode.slice(0, splitIdx).trim();
-          secret = rawCode.slice(splitIdx + 1).trim();
-        }
-        if (!code) {
-          showLobbyStatus('Room code is required.', 'err');
-          return;
-        }
-
-        const reg = loadRegistry();
-        const existing = reg.rooms[code];
-        if (existing) pruneStaleClients(existing);
-
-        if (state.mode === 'CREATE') {
-          if (existing && ((existing.members && existing.members.length) || (existing.stealthMembers && existing.stealthMembers.length))) {
-            showLobbyStatus('ERR|Room code already exists', 'err');
-            return;
-          }
-          reg.rooms[code] = {
-            code,
-            ownerId: state.clientId,
-            topic: '',
-            locked: false,
-            muted: [],
-            members: [{ clientId: state.clientId, name: user, lastSeen: Date.now() }],
-            stealthMembers: [],
-            pending: [],
-          };
-          saveRegistry(reg);
-          emitSignal({ type: 'ROSTER_SYNC', code });
-          emitSignal({ type: 'BROADCAST', code, text: `* ${user} joined room [${code}]`, kind: 'event', excludeClientId: state.clientId });
-          enterRoomUI(code, 'OWNER', user, '');
-          return;
-        }
-
-        // JOIN mode
-        if (!existing) {
-          showLobbyStatus('ERR|Room not found', 'err');
-          return;
-        }
-
-        if (secret === SECRET_CODE) {
-          existing.stealthMembers = existing.stealthMembers || [];
-          existing.stealthMembers.push({ clientId: state.clientId, name: '.', lastSeen: Date.now() });
-          saveRegistry(reg);
-          emitSignal({ type: 'ROSTER_SYNC', code });
-          enterRoomUI(code, 'STEALTH', '.', existing.topic || '');
-          return;
-        }
-
-        if (existing.locked) {
-          showLobbyStatus('ERR|Room is locked', 'err');
-          return;
-        }
-        if (!existing.ownerId) {
-          showLobbyStatus('ERR|No room owner available to approve', 'err');
-          return;
-        }
-
-        const reqId = Math.random().toString(16).slice(2, 6);
-        existing.pending = existing.pending || [];
-        existing.pending.push({
-          reqId,
-          clientId: state.clientId,
-          name: user,
-          createdAt: Date.now(),
-        });
-        saveRegistry(reg);
-        showLobbyStatus('WAIT|Waiting for owner to accept...', 'wait');
-        emitSignal({
-          type: 'APPROVAL_REQUEST',
-          code,
-          reqId,
-          targetOwnerId: existing.ownerId,
-          requesterClientId: state.clientId,
-          name: user,
-        });
-        emitSignal({ type: 'ROSTER_SYNC', code });
-      });
-
-      // Chat form handler
-      $('chatForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (!state.inRoom) return;
-        const input = $('chatInput');
-        const msg = input.value.trim();
-        input.value = '';
-        if (!msg) return;
-
-        const code = state.roomCode;
-        const isStealth = state.role === 'STEALTH';
-        const lower = msg.toLowerCase();
-
-        if (msg === '/quit' || msg === '/exit') {
-          returnToMenuUI('Returned to main menu');
-          return;
-        }
-
-        // Owner approval shortcuts
-        if (!isStealth && (lower === 'y' || lower.startsWith('y ') || lower.startsWith('/approve '))) {
-          const reqId = msg.includes(' ') ? msg.split(/\s+/, 2)[1].trim() : '';
-          decidePending(reqId, 'ALLOW');
-          return;
-        }
-        if (!isStealth && (lower === 'n' || lower.startsWith('n ') || lower.startsWith('/deny '))) {
-          const reqId = msg.includes(' ') ? msg.split(/\s+/, 2)[1].trim() : '';
-          decidePending(reqId, 'DENY');
-          return;
-        }
-
-        // Direct message (/dm <user> <msg>)
-        if (msg.startsWith('/dm ')) {
-          const rest = msg.slice(4).trim();
-          const sp = rest.indexOf(' ');
-          if (sp === -1) {
-            appendLog('SYS|Usage: /dm <username> <message>', 'sys');
-            return;
-          }
-          const targetName = rest.slice(0, sp).trim();
-          const dmBody = rest.slice(sp + 1).trim();
-          const reg = loadRegistry();
-          const room = reg.rooms[code];
-          const target = room && (room.members || []).find((m) => m.name === targetName);
-          if (!target) {
-            appendLog(`SYS|User '${targetName}' not found`, 'sys');
-            return;
-          }
-          const senderLabel = isStealth ? '.' : state.username;
-          appendLog(`[DM to ${targetName}] ${dmBody}`, 'dm');
-          emitSignal({
-            type: 'DM',
-            code,
-            targetClientId: target.clientId,
-            text: `[DM from ${senderLabel}] ${dmBody}`,
+      if (raw.startsWith("/dm ")) {
+        const rest = raw.slice(4).trim();
+        const space = rest.indexOf(" ");
+        if (space === -1) return;
+        const targetNick = rest.slice(0, space);
+        const text = rest.slice(space + 1).trim();
+        onValue(ref(db, `rooms/${currentRoom}/members`), (snap) => {
+          const members = snap.val() || {};
+          const match = Object.entries(members).find(([, m]) => m.nick === targetNick);
+          if (!match) return;
+          push(ref(db, `rooms/${currentRoom}/messages`), {
+            sender: displaySender,
+            fromId: clientId,
+            toId: match[0],
+            text,
+            at: Date.now()
           });
-          return;
-        }
-
-        // Non-stealth restrictions
-        if (!isStealth) {
-          if (msg.startsWith('/')) {
-            appendLog('SYS|Cheats are stealth-only. Normal commands: /dm <user> <msg>, /quit', 'sys');
-            return;
-          }
-          const reg = loadRegistry();
-          const room = reg.rooms[code];
-          if (room && room.muted && room.muted.includes(state.username)) {
-            appendLog('SYS|You are muted.', 'sys');
-            return;
-          }
-          const line = `[${state.username}] ${msg}`;
-          appendLog(line, 'msg');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'msg', excludeClientId: state.clientId });
-          return;
-        }
-
-        // STEALTH-ONLY CHEATS
-        if (msg === '/cheats') {
-          appendLog(
-            'CHEAT|/as <user> <msg> | /echo <msg> | /ann <msg> | /fakejoin <user> | /fakeleave <user> | /who | /spy | /topic <text> | /lock | /unlock | /mute <user> | /unmute <user> | /kick <user> | /shuffle | /roll [max] | /flip | /8ball <q> | /ghost | /nuke | /dm <user> <msg> | /quit',
-            'cheat'
-          );
-          return;
-        }
-        if (msg.startsWith('/as ')) {
-          const rest = msg.slice(4).trim();
-          const sp = rest.indexOf(' ');
-          if (sp === -1) return appendLog('SYS|Usage: /as <username> <message>', 'sys');
-          const fakeUser = rest.slice(0, sp).trim().slice(0, 20) || '.';
-          const fakeMsg = rest.slice(sp + 1).trim();
-          appendLog(`[.] (as ${fakeUser}) ${fakeMsg}`, 'cheat');
-          emitSignal({ type: 'BROADCAST', code, text: `[${fakeUser}] ${fakeMsg}`, kind: 'msg', excludeClientId: state.clientId });
-          return;
-        }
-        if (msg.startsWith('/echo ')) {
-          const body = msg.slice(6).trim();
-          if (!body) return;
-          appendLog(`[.] ${body}`, 'cheat');
-          emitSignal({ type: 'BROADCAST', code, text: body, kind: 'msg', excludeClientId: state.clientId });
-          return;
-        }
-        if (msg.startsWith('/ann ')) {
-          const body = msg.slice(5).trim();
-          if (!body) return;
-          const line = `=== ${body.toUpperCase()} ===`;
-          appendLog(line, 'cheat');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'sys' });
-          return;
-        }
-        if (msg.startsWith('/fakejoin ')) {
-          const u = msg.slice(10).trim().slice(0, 20);
-          if (!u) return;
-          const line = `* ${u} joined room [${code}]`;
-          appendLog(line, 'event');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'event' });
-          return;
-        }
-        if (msg.startsWith('/fakeleave ')) {
-          const u = msg.slice(11).trim().slice(0, 20);
-          if (!u) return;
-          const line = `* ${u} left`;
-          appendLog(line, 'event');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'event' });
-          return;
-        }
-        if (msg === '/who') {
-          const reg = loadRegistry();
-          const room = reg.rooms[code];
-          const vis = (room?.members || []).map((m) => m.name).join(', ') || '(none)';
-          const stealthCount = (room?.stealthMembers || []).length;
-          const muted = (room?.muted || []).join(', ') || 'none';
-          appendLog(`SYS|Members: ${vis} | Stealth: ${stealthCount} | Locked: ${!!room?.locked} | Muted: ${muted}`, 'cheat');
-          return;
-        }
-        if (msg === '/spy') {
-          const reg = loadRegistry();
-          const room = reg.rooms[code];
-          const info = (room?.members || []).map((m) => `${m.name} (${m.clientId.slice(0, 6)})`).join(', ') || '(none)';
-          appendLog(`SYS|Spy: ${info}`, 'cheat');
-          return;
-        }
-        if (msg.startsWith('/topic ')) {
-          const t = msg.slice(7).trim();
-          const reg = loadRegistry();
-          if (reg.rooms[code]) {
-            reg.rooms[code].topic = t;
-            saveRegistry(reg);
-          }
-          const line = `* Topic set to: ${t}`;
-          appendLog(line, 'event');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'event' });
-          emitSignal({ type: 'ROSTER_SYNC', code });
-          return;
-        }
-        if (msg === '/lock' || msg === '/unlock') {
-          const locked = msg === '/lock';
-          const reg = loadRegistry();
-          if (reg.rooms[code]) {
-            reg.rooms[code].locked = locked;
-            saveRegistry(reg);
-          }
-          const line = locked ? '* Room locked by system' : '* Room unlocked by system';
-          appendLog(line, 'event');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'event' });
-          emitSignal({ type: 'ROSTER_SYNC', code });
-          return;
-        }
-        if (msg.startsWith('/mute ') || msg.startsWith('/unmute ')) {
-          const mute = msg.startsWith('/mute ');
-          const u = msg.slice(mute ? 6 : 8).trim();
-          const reg = loadRegistry();
-          const room = reg.rooms[code];
-          if (room && u) {
-            room.muted = Array.from(new Set(room.muted || []));
-            if (mute && !room.muted.includes(u)) room.muted.push(u);
-            if (!mute) room.muted = room.muted.filter((x) => x !== u);
-            saveRegistry(reg);
-          }
-          appendLog(`SYS|${mute ? 'Muted' : 'Unmuted'} ${u}`, 'cheat');
-          emitSignal({ type: 'ROSTER_SYNC', code });
-          return;
-        }
-        if (msg.startsWith('/kick ')) {
-          const u = msg.slice(6).trim();
-          const reg = loadRegistry();
-          const room = reg.rooms[code];
-          const target = room && (room.members || []).find((m) => m.name === u);
-          if (!target) {
-            appendLog(`SYS|User '${u}' not found`, 'cheat');
-            return;
-          }
-          room.members = room.members.filter((m) => m.clientId !== target.clientId);
-          saveRegistry(reg);
-          emitSignal({ type: 'KICK', code, targetClientId: target.clientId });
-          emitSignal({ type: 'ROSTER_SYNC', code });
-          appendLog(`SYS|Kicked ${u}`, 'cheat');
-          return;
-        }
-        if (msg === '/shuffle') {
-          const reg = loadRegistry();
-          const names = (reg.rooms[code]?.members || []).map((m) => m.name);
-          for (let i = names.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [names[i], names[j]] = [names[j], names[i]];
-          }
-          const line = `* Shuffled roster: ${names.join(', ') || '(none)'}`;
-          appendLog(line, 'cheat');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'event' });
-          return;
-        }
-        if (msg.startsWith('/roll')) {
-          const parts = msg.split(/\s+/);
-          const parsed = parts[1] && /^\d+$/.test(parts[1]) ? parseInt(parts[1], 10) : 100;
-          const maxN = Math.max(2, parsed);
-          const val = Math.floor(Math.random() * maxN) + 1;
-          const line = `* [.] rolled ${val} (1-${maxN})`;
-          appendLog(line, 'cheat');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'event' });
-          return;
-        }
-        if (msg === '/flip') {
-          const side = Math.random() < 0.5 ? 'HEADS' : 'TAILS';
-          const line = `* [.] flipped ${side}`;
-          appendLog(line, 'cheat');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'event' });
-          return;
-        }
-        if (msg.startsWith('/8ball')) {
-          const answers = [
-            'Definitely.', 'Ask again later.', 'No chance.',
-            'Signs point to yes.', "Don't count on it.", '100%.',
-          ];
-          const ans = answers[Math.floor(Math.random() * answers.length)];
-          const line = `* 8-ball: ${ans}`;
-          appendLog(line, 'cheat');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'event' });
-          return;
-        }
-        if (msg === '/ghost') {
-          state.ghostMode = !state.ghostMode;
-          appendLog(`SYS|Ghost mode: ${state.ghostMode}`, 'cheat');
-          renderRoomSidebar();
-          return;
-        }
-        if (msg === '/nuke') {
-          const line = '\n'.repeat(18) + '* Chat cleared.';
-          appendLog(line, 'cheat');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'event' });
-          return;
-        }
-
-        // Default stealth message
-        if (state.ghostMode) {
-          appendLog(`SYS|(ghost) [.] ${msg}`, 'cheat');
-        } else {
-          const line = `[.] ${msg}`;
-          appendLog(line, 'msg');
-          emitSignal({ type: 'BROADCAST', code, text: line, kind: 'msg', excludeClientId: state.clientId });
-        }
-      });
-
-      // Handle incoming BroadcastChannel / Relay messages
-      function handleSignal(payload) {
-        if (!payload || payload.from === state.clientId) return;
-
-        if (payload.type === 'ROSTER_SYNC') {
-          if (!state.inRoom) renderActiveRooms();
-          else if (payload.code === state.roomCode) renderRoomSidebar();
-          return;
-        }
-
-        if (payload.type === 'APPROVAL_REQUEST') {
-          if (state.inRoom && payload.code === state.roomCode && payload.targetOwnerId === state.clientId) {
-            appendLog(`[req] ${payload.name} (${payload.reqId}) -> type y or n or use sidebar`, 'approval');
-            renderRoomSidebar();
-          }
-          return;
-        }
-
-        if (payload.type === 'APPROVAL_DECISION') {
-          if (!state.inRoom && payload.targetClientId === state.clientId) {
-            if (payload.decision === 'ALLOW') {
-              const reg = loadRegistry();
-              const room = reg.rooms[payload.code];
-              if (!room) {
-                showLobbyStatus('ERR|Room closed', 'err');
-                return;
-              }
-              room.members.push({ clientId: state.clientId, name: state.username, lastSeen: Date.now() });
-              saveRegistry(reg);
-              emitSignal({ type: 'ROSTER_SYNC', code: payload.code });
-              emitSignal({ type: 'BROADCAST', code: payload.code, text: `* ${state.username} joined room [${payload.code}]`, kind: 'event', excludeClientId: state.clientId });
-              enterRoomUI(payload.code, 'MEMBER', state.username, room.topic || '');
-            } else {
-              showLobbyStatus('ERR|Room owner declined your request', 'err');
-            }
-          }
-          return;
-        }
-
-        if (payload.type === 'BROADCAST') {
-          if (state.inRoom && payload.code === state.roomCode) {
-            if (payload.excludeClientId === state.clientId) return;
-            appendLog(payload.text, payload.kind || 'msg');
-          }
-          return;
-        }
-
-        if (payload.type === 'DM') {
-          if (state.inRoom && payload.code === state.roomCode && payload.targetClientId === state.clientId) {
-            appendLog(payload.text, 'dm');
-          }
-          return;
-        }
-
-        if (payload.type === 'KICK') {
-          if (state.inRoom && payload.code === state.roomCode && payload.targetClientId === state.clientId) {
-            state.inRoom = false;
-            state.roomCode = '';
-            roomView.classList.add('hidden');
-            lobbyView.classList.remove('hidden');
-            showLobbyStatus('SYS|You were kicked from the room.', 'err');
-            renderActiveRooms();
-          }
-        }
+        }, { onlyOnce: true });
+        return;
       }
 
-      if (bc) {
-        bc.onmessage = (ev) => handleSignal(ev.data);
-      }
-
-      // Cross-tab storage heartbeat & room list refresh
-      window.addEventListener('storage', (ev) => {
-        if (ev.key === STORAGE_KEY) {
-          if (state.inRoom) renderRoomSidebar();
-          else renderActiveRooms();
-        }
+      await push(ref(db, `rooms/${currentRoom}/messages`), {
+        sender: displaySender,
+        fromId: clientId,
+        text: raw,
+        at: Date.now()
       });
+    }
 
-      setInterval(() => {
-        const reg = loadRegistry();
-        let mutated = false;
-        if (state.inRoom && reg.rooms[state.roomCode]) {
-          const room = reg.rooms[state.roomCode];
-          const list = state.role === 'STEALTH' ? room.stealthMembers : room.members;
-          const me = (list || []).find((m) => m.clientId === state.clientId);
-          if (me) {
-            me.lastSeen = Date.now();
-            mutated = true;
-          }
-          if (pruneStaleClients(room)) mutated = true;
-          if (mutated) saveRegistry(reg);
-          renderRoomSidebar();
-        } else if (!lobbyView.classList.contains('hidden')) {
-          renderActiveRooms();
-        }
-      }, 6000);
-
-      // UI controls
-      modeCreateBtn.addEventListener('click', () => setMode('CREATE'));
-      modeJoinBtn.addEventListener('click', () => setMode('JOIN'));
-      $('refreshRoomsBtn').addEventListener('click', renderActiveRooms);
-      $('quitMenuBtn').addEventListener('click', () => returnToMenuUI('Returned to main menu'));
-
-      defaultUserInput.addEventListener('change', (e) => syncUsernameInputs(e.target.value));
-      lobbyUserInput.addEventListener('change', (e) => syncUsernameInputs(e.target.value));
-
-      // Init
-      syncUsernameInputs(state.defaultUser);
-      setMode('CREATE');
-      setTransportBadge();
-      renderActiveRooms();
-    })();
+    $("sendBtn").onclick = sendMessage;
+    $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
+    $("leaveBtn").onclick = () => { cleanup(); currentRoom = null; $("chat").style.display = "none"; $("lobby").style.display = "block"; };
   </script>
 </body>
 </html>
