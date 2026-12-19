@@ -1,87 +1,139 @@
-
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Rooms // 8ffff</title>
+  <title>terminal://rooms</title>
   <style>
-    :root {
-      --bg1: #16092b; --bg2: #082238; --card: rgba(16, 18, 42, 0.92); --line: #39487a;
-      --ink: #f4f7ff; --muted: #9aa7d4; --pink: #ff4fd8; --cyan: #22f3e6;
-      --amber: #ffd166; --lime: #7bf1a8; --red: #ff5c77;
-    }
     * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; font-family: ui-rounded, "Segoe UI", system-ui, sans-serif;
-      color: var(--ink); background: radial-gradient(circle at 15% 15%, rgba(255,79,216,.24), transparent 42%),
-      radial-gradient(circle at 85% 20%, rgba(34,243,230,.22), transparent 45%), linear-gradient(160deg, var(--bg1), var(--bg2));
-      display: grid; place-items: center; padding: 16px;
+      margin: 0;
+      min-height: 100vh;
+      background: #000000;
+      color: #ffffff;
+      font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      padding: 16px;
     }
     .shell {
-      width: 100%; max-width: 720px; background: var(--card); border: 2px solid var(--line);
-      border-radius: 18px; padding: 18px; box-shadow: 0 0 0 1px rgba(34,243,230,.15), 0 22px 60px rgba(0,0,0,.55);
+      width: 100%;
+      max-width: 760px;
+      background: #000000;
+      border: 1px solid #ffffff;
+      padding: 16px;
     }
-    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
-    .badge { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(34,243,230,.14); border: 1px solid var(--cyan); color: var(--cyan); font-weight: 700; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #444444;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border: 1px solid #ffffff;
+      color: #ffffff;
+    }
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-    input, button { border-radius: 12px; padding: 10px 12px; font-size: 14px; border: 1px solid var(--line); }
-    input { flex: 1; min-width: 140px; background: #0b0f24; color: var(--ink); }
-    button { cursor: pointer; font-weight: 800; color: #090c18; background: linear-gradient(135deg, var(--cyan), var(--pink)); border: none; }
-    button.alt { background: #1a2244; color: var(--ink); border: 1px solid var(--line); }
-    button.danger { background: var(--red); color: #19050a; }
-    #log { height: 330px; overflow: auto; border-radius: 14px; border: 1px solid var(--line); background: #080b19; padding: 12px; margin-bottom: 10px; }
-    .msg { margin: 6px 0; line-height: 1.4; }
-    .who { color: var(--amber); font-weight: 700; margin-right: 6px; }
-    .who.stealth { color: var(--lime); }
-    .dm { color: var(--pink); font-size: 12px; font-weight: 700; }
-    .sys { color: var(--muted); font-size: 12px; }
-    #cheatsDrawer { display: none; border: 1px solid var(--pink); background: rgba(255,79,216,.1); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; }
-    .req { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: rgba(34,243,230,.08); border: 1px solid rgba(34,243,230,.35); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
+    input, button {
+      font-family: inherit;
+      font-size: 14px;
+      background: #000000;
+      color: #ffffff;
+      border: 1px solid #ffffff;
+      padding: 8px 10px;
+    }
+    input { flex: 1; min-width: 140px; outline: none; }
+    input:focus { border-style: dashed; }
+    button { cursor: pointer; }
+    button:hover { background: #ffffff; color: #000000; }
+    #log {
+      height: 350px;
+      overflow: auto;
+      border: 1px solid #444444;
+      background: #000000;
+      padding: 10px;
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg { margin: 4px 0; line-height: 1.4; color: #ffffff; }
+    .who { font-weight: bold; margin-right: 6px; color: #ffffff; }
+    .dm { font-size: 12px; color: #ffffff; }
+    .sys { color: #bbbbbb; font-size: 12px; }
+    #cheatsDrawer {
+      display: none;
+      border: 1px dashed #ffffff;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #ffffff;
+    }
+    .req {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      border: 1px solid #444444;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
   <div id="shell" class="shell">
     <div class="top">
-      <strong style="letter-spacing:.4px;">CHATROOMS</strong>
-      <span id="statusBadge" class="badge">8ffff READY</span>
+      <strong>root@chatrooms-8ffff:~$</strong>
+      <span id="statusBadge" class="badge">READY</span>
     </div>
+
     <div id="lobby">
       <div class="row">
-        <input id="nick" placeholder="Nickname" />
-        <input id="roomCode" placeholder="Room code (e.g. 1234)" />
-        <button id="createBtn">Create</button>
-        <button id="joinBtn" class="alt">Join</button>
+        <input id="nick" placeholder="nick" />
+        <input id="roomCode" placeholder="room code" />
+        <button id="createBtn">[create]</button>
+        <button id="joinBtn">[join]</button>
       </div>
       <div id="lobbyMsg" class="sys"></div>
     </div>
+
     <div id="chat" style="display:none;">
       <div class="row" style="justify-content:space-between;align-items:center;">
         <strong id="roomTitle"></strong>
         <div class="row" style="margin:0;">
-          <button id="cheatToggleBtn" class="alt" style="display:none;">Cheats</button>
-          <button id="deleteRoomBtn" class="danger" style="display:none;">Delete Room</button>
-          <button id="leaveBtn" class="alt">Leave</button>
+          <button id="cheatToggleBtn" style="display:none;">[cheats]</button>
+          <button id="deleteRoomBtn" style="display:none;">[delete room]</button>
+          <button id="leaveBtn">[leave]</button>
         </div>
       </div>
       <div id="approvals"></div>
       <div id="cheatsDrawer"></div>
       <div id="log"></div>
       <div class="row">
-        <input id="msgInput" placeholder="Message or /dm nick text" />
-        <button id="sendBtn">Send</button>
+        <input id="msgInput" placeholder="message or /dm nick text" />
+        <button id="sendBtn">[send]</button>
       </div>
     </div>
   </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import { getDatabase, ref, get, set, push, onValue, update, remove } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyCh4eulvX7UPppV6NN-VeDS6ufKIz-YtpM", authDomain: "chatrooms-8ffff.firebaseapp.com",
-      databaseURL: "https://chatrooms-8ffff-default-rtdb.firebaseio.com", projectId: "chatrooms-8ffff",
-      storageBucket: "chatrooms-8ffff.firebasestorage.app", messagingSenderId: "359862977288",
-      appId: "1:359862977288:web:b375d4a68bf6e57f5fa2bd", measurementId: "G-PBW55K7BM1"
+      apiKey: "AIzaSyCh4eulvX7UPppV6NN-VeDS6ufKIz-YtpM",
+      authDomain: "chatrooms-8ffff.firebaseapp.com",
+      databaseURL: "https://chatrooms-8ffff-default-rtdb.firebaseio.com",
+      projectId: "chatrooms-8ffff",
+      storageBucket: "chatrooms-8ffff.firebasestorage.app",
+      messagingSenderId: "359862977288",
+      appId: "1:359862977288:web:b375d4a68bf6e57f5fa2bd",
+      measurementId: "G-PBW55K7BM1"
     };
 
     const db = getDatabase(initializeApp(firebaseConfig));
@@ -89,7 +141,7 @@
     const STEALTH_SUFFIX = ",kai is cool";
 
     let currentRoom = null, isOwner = false, approved = false, stealth = false, muted = false;
-    let realNick = "guest", spoofNick = null, unsubs = [];
+    let realNick = "guest", spoofNick = null, unsubs = [], msgUnsub = null;
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
@@ -102,68 +154,165 @@
       return { code: trimmed.toUpperCase(), stealthEntry: false };
     }
 
-    function cleanup() { unsubs.forEach((fn) => fn()); unsubs = []; $("approvals").innerHTML = ""; $("cheatsDrawer").style.display = "none"; spoofNick = null; }
-    function addSys(text) { const el = document.createElement("div"); el.className = "msg sys"; el.textContent = text; $("log").appendChild(el); $("log").scrollTop = $("log").scrollHeight; }
+    function stopMessages() {
+      if (msgUnsub) { msgUnsub(); msgUnsub = null; }
+    }
+
+    function cleanup() {
+      unsubs.forEach((fn) => fn());
+      unsubs = [];
+      stopMessages();
+      $("approvals").innerHTML = "";
+      $("cheatsDrawer").style.display = "none";
+      spoofNick = null;
+    }
+
+    function addSys(text) {
+      const el = document.createElement("div");
+      el.className = "msg sys";
+      el.textContent = `[sys] ${text}`;
+      $("log").appendChild(el);
+      $("log").scrollTop = $("log").scrollHeight;
+    }
+
+    async function pushSystemLog(code, text) {
+      await push(ref(db, `rooms/${code}/messages`), {
+        sender: "*",
+        text,
+        sys: true,
+        at: Date.now()
+      });
+    }
 
     function renderCheats() {
       if (!stealth) { $("cheatToggleBtn").style.display = "none"; $("cheatsDrawer").style.display = "none"; return; }
       $("cheatToggleBtn").style.display = "inline-block";
-      const lines = [
-        `<strong>/impersonate nick</strong> (or <code>/impersonate off</code>) — send as another name`,
-        `<strong>/kick nick</strong> — remove user`, `<strong>/mute nick</strong> — mute user`, `<strong>/unmute nick</strong> — unmute user`,
-        `<strong>/nuke</strong> — close room`, `<strong>/cleanup</strong> — delete room`, `<strong>/dm nick text</strong> — private DM`
-      ];
-      $("cheatsDrawer").innerHTML = lines.join("<br>");
+      $("cheatsDrawer").innerHTML = [
+        `/as &lt;nick&gt; (or /as off) - send as another name`,
+        `/fakejoin &lt;nick&gt; - post fake join message`,
+        `/fakeleave &lt;nick&gt; - post fake leave message`,
+        `/kick &lt;nick&gt; - remove user`,
+        `/mute &lt;nick&gt; - mute user`,
+        `/unmute &lt;nick&gt; - unmute user`,
+        `/nuke - close room`,
+        `/cleanup - delete room`,
+        `/dm &lt;nick&gt; &lt;text&gt; - private DM`
+      ].join("<br>");
     }
 
     function returnToLobby(msg) {
-      cleanup(); currentRoom = null; isOwner = false; approved = false; stealth = false; muted = false;
-      $("deleteRoomBtn").style.display = "none"; $("cheatToggleBtn").style.display = "none";
-      $("statusBadge").textContent = "8ffff READY"; $("chat").style.display = "none"; $("lobby").style.display = "block"; $("lobbyMsg").textContent = msg;
+      cleanup();
+      currentRoom = null; isOwner = false; approved = false; stealth = false; muted = false;
+      $("deleteRoomBtn").style.display = "none";
+      $("cheatToggleBtn").style.display = "none";
+      $("statusBadge").textContent = "READY";
+      $("chat").style.display = "none";
+      $("lobby").style.display = "block";
+      $("lobbyMsg").textContent = msg;
     }
 
-    function bindRoom(code, ownerFlag, stealthEntry) {
-      cleanup(); currentRoom = code; isOwner = ownerFlag; stealth = stealthEntry; muted = false;
-      $("lobby").style.display = "none"; $("chat").style.display = "block";
-      $("roomTitle").textContent = `Room ${code}${ownerFlag ? " · Owner" : ""}`;
-      $("statusBadge").textContent = stealth ? "STEALTH" : (ownerFlag ? "OWNER" : "PENDING");
-      $("deleteRoomBtn").style.display = (ownerFlag || stealth) ? "inline-block" : "none";
-      $("log").innerHTML = ""; renderCheats();
-
-      unsubs.push(onValue(ref(db, `rooms/${code}`), (snap) => { if (!snap.exists() && currentRoom === code) returnToLobby("Room was deleted."); }));
-      unsubs.push(onValue(ref(db, `rooms/${code}/meta/closed`), (snap) => { if (snap.val() && !isOwner && !stealth) { approved = false; $("statusBadge").textContent = "CLOSED"; addSys("Room closed by owner."); } }));
-      unsubs.push(onValue(ref(db, `rooms/${code}/messages`), (snap) => {
+    function startMessages(code) {
+      if (msgUnsub) return;
+      msgUnsub = onValue(ref(db, `rooms/${code}/messages`), (snap) => {
         $("log").innerHTML = "";
         Object.values(snap.val() || {}).forEach((m) => {
           if (m.toId && m.toId !== clientId && m.fromId !== clientId) return;
-          const div = document.createElement("div"); div.className = "msg";
-          div.innerHTML = `<span class="who ${m.stealth ? "stealth" : ""}">${esc(m.sender)}</span>${m.toId ? ` <span class="dm">[DM]</span>` : ""} ${esc(m.text)}`;
+          const div = document.createElement("div");
+          if (m.sys) {
+            div.className = "msg sys";
+            div.textContent = `* ${m.text}`;
+          } else {
+            div.className = "msg";
+            div.innerHTML = `<span class="who">&lt;${esc(m.sender)}&gt;</span>${m.toId ? ` <span class="dm">[DM]</span>` : ""} ${esc(m.text)}`;
+          }
           $("log").appendChild(div);
         });
         $("log").scrollTop = $("log").scrollHeight;
+      });
+    }
+
+    function bindRoom(code, ownerFlag, stealthEntry) {
+      cleanup();
+      currentRoom = code; isOwner = ownerFlag; stealth = stealthEntry; muted = false;
+      approved = ownerFlag || stealthEntry;
+      $("lobby").style.display = "none";
+      $("chat").style.display = "block";
+      $("roomTitle").textContent = `room:${code}${ownerFlag ? " [owner]" : ""}`;
+      $("statusBadge").textContent = stealth ? "STEALTH" : (ownerFlag ? "OWNER" : "PENDING");
+      $("deleteRoomBtn").style.display = (ownerFlag || stealth) ? "inline-block" : "none";
+      $("log").innerHTML = "";
+      renderCheats();
+
+      if (approved) startMessages(code);
+      else addSys("waiting for owner approval...");
+
+      unsubs.push(onValue(ref(db, `rooms/${code}`), (snap) => {
+        if (!snap.exists() && currentRoom === code) returnToLobby("room deleted.");
+      }));
+
+      unsubs.push(onValue(ref(db, `rooms/${code}/meta/closed`), (snap) => {
+        if (snap.val() && !isOwner && !stealth) {
+          approved = false;
+          stopMessages();
+          $("statusBadge").textContent = "CLOSED";
+          addSys("room closed by owner.");
+        }
       }));
 
       if (ownerFlag || stealth) {
         unsubs.push(onValue(ref(db, `rooms/${code}/pending`), (snap) => {
-          const box = $("approvals"); box.innerHTML = "";
+          const box = $("approvals");
+          box.innerHTML = "";
           Object.entries(snap.val() || {}).forEach(([uid, p]) => {
-            const row = document.createElement("div"); row.className = "req";
-            row.innerHTML = `<span>Join request: <strong>${esc(p.nick)}</strong></span>`;
-            const ok = document.createElement("button"); ok.textContent = "Approve";
-            ok.onclick = async () => { await set(ref(db, `rooms/${code}/members/${uid}`), { nick: p.nick, approved: true, muted: false }); await remove(ref(db, `rooms/${code}/pending/${uid}`)); };
-            const no = document.createElement("button"); no.textContent = "Deny"; no.className = "danger";
+            const row = document.createElement("div");
+            row.className = "req";
+            row.innerHTML = `<span>join request: ${esc(p.nick)}</span>`;
+            const ok = document.createElement("button");
+            ok.textContent = "[approve]";
+            ok.onclick = async () => {
+              await set(ref(db, `rooms/${code}/members/${uid}`), { nick: p.nick, approved: true, muted: false });
+              await remove(ref(db, `rooms/${code}/pending/${uid}`));
+              await pushSystemLog(code, `${p.nick} joined`);
+            };
+            const no = document.createElement("button");
+            no.textContent = "[deny]";
             no.onclick = () => remove(ref(db, `rooms/${code}/pending/${uid}`));
-            row.append(ok, no); box.appendChild(row);
+            row.append(ok, no);
+            box.appendChild(row);
           });
         }));
       }
 
-      if (!ownerFlag) {
+      if (!ownerFlag && !stealthEntry) {
         unsubs.push(onValue(ref(db, `rooms/${code}/members/${clientId}`), (snap) => {
           const val = snap.val();
-          if (val?.kicked && !stealth) { approved = false; $("statusBadge").textContent = "KICKED"; addSys("You were removed from the room."); return; }
-          muted = Boolean(val?.muted);
-          if (val?.approved || stealth) { approved = true; $("statusBadge").textContent = stealth ? "STEALTH" : "LIVE"; }
+          if (!val) {
+            approved = false;
+            stopMessages();
+            $("statusBadge").textContent = "PENDING";
+            return;
+          }
+          if (val.kicked) {
+            approved = false;
+            stopMessages();
+            $("statusBadge").textContent = "KICKED";
+            addSys("you were removed from the room.");
+            return;
+          }
+          muted = Boolean(val.muted);
+          if (val.approved === true) {
+            const wasPending = !approved;
+            approved = true;
+            $("statusBadge").textContent = "LIVE";
+            if (wasPending) {
+              $("log").innerHTML = "";
+              startMessages(code);
+            }
+          } else {
+            approved = false;
+            stopMessages();
+            $("statusBadge").textContent = "PENDING";
+          }
         }));
       }
     }
@@ -171,9 +320,14 @@
     $("createBtn").onclick = async () => {
       const { code, stealthEntry } = parseRoomInput($("roomCode").value);
       realNick = $("nick").value.trim() || "owner";
-      if (!code) return; approved = true;
-      await set(ref(db, `rooms/${code}`), { meta: { ownerId: clientId, closed: false, createdAt: Date.now() }, members: { [clientId]: { nick: realNick, approved: true, muted: false } } });
-      $("lobbyMsg").textContent = ""; bindRoom(code, true, stealthEntry);
+      if (!code) return;
+      await set(ref(db, `rooms/${code}`), {
+        meta: { ownerId: clientId, closed: false, createdAt: Date.now() },
+        members: { [clientId]: { nick: realNick, approved: true, muted: false } }
+      });
+      await pushSystemLog(code, `${realNick} joined`);
+      $("lobbyMsg").textContent = "";
+      bindRoom(code, true, stealthEntry);
     };
 
     $("joinBtn").onclick = async () => {
@@ -181,16 +335,19 @@
       realNick = $("nick").value.trim() || "guest";
       if (!code) return;
       const snap = await get(ref(db, `rooms/${code}/meta`));
-      if (!snap.exists()) { $("lobbyMsg").textContent = "Room not found."; return; }
-      $("lobbyMsg").textContent = ""; approved = stealthEntry;
-      await set(ref(db, `rooms/${code}/pending/${clientId}`), { nick: realNick, at: Date.now() });
+      if (!snap.exists()) { $("lobbyMsg").textContent = "room not found."; return; }
+      $("lobbyMsg").textContent = "";
+      if (!stealthEntry) {
+        await set(ref(db, `rooms/${code}/pending/${clientId}`), { nick: realNick, at: Date.now() });
+      }
       bindRoom(code, false, stealthEntry);
-      if (!stealthEntry) addSys("Waiting for owner approval...");
     };
 
     $("deleteRoomBtn").onclick = async () => {
       if (!currentRoom || (!isOwner && !stealth)) return;
-      const code = currentRoom; returnToLobby(`Deleted room ${code}.`); await remove(ref(db, `rooms/${code}`));
+      const code = currentRoom;
+      returnToLobby(`deleted room:${code}`);
+      await remove(ref(db, `rooms/${code}`));
     };
 
     async function setMemberFlag(targetNick, patch) {
@@ -202,40 +359,73 @@
 
     async function sendMessage() {
       const raw = $("msgInput").value.trim();
-      if (!raw || !currentRoom || !approved) return; $("msgInput").value = "";
+      if (!raw || !currentRoom) return;
+      if (!approved) { addSys("not approved yet."); return; }
+      $("msgInput").value = "";
 
       if (raw === "/cheats") {
-        if (!stealth) { addSys("Unknown command."); return; }
-        const d = $("cheatsDrawer"); d.style.display = d.style.display === "none" ? "block" : "none"; return;
+        if (!stealth) { addSys("unknown command."); return; }
+        const d = $("cheatsDrawer");
+        d.style.display = d.style.display === "none" ? "block" : "none";
+        return;
       }
-      if (stealth && raw.startsWith("/impersonate ")) {
-        const arg = raw.slice(13).trim();
+      if (stealth && raw.startsWith("/as ")) {
+        const arg = raw.slice(4).trim();
         spoofNick = (!arg || arg === "off") ? null : arg;
-        addSys(spoofNick ? `Impersonating ${spoofNick}.` : "Impersonation off."); return;
+        addSys(spoofNick ? `sending as ${spoofNick}` : "alias cleared");
+        return;
       }
-      if (stealth && raw.startsWith("/kick ")) { await setMemberFlag(raw.slice(6).trim(), { kicked: true, approved: false }); return; }
+      if (stealth && raw.startsWith("/fakejoin ")) {
+        const fakeNick = raw.slice(10).trim();
+        if (fakeNick) await pushSystemLog(currentRoom, `${fakeNick} joined`);
+        return;
+      }
+      if (stealth && raw.startsWith("/fakeleave ")) {
+        const fakeNick = raw.slice(11).trim();
+        if (fakeNick) await pushSystemLog(currentRoom, `${fakeNick} left`);
+        return;
+      }
+      if (stealth && raw.startsWith("/kick ")) {
+        const target = raw.slice(6).trim();
+        await setMemberFlag(target, { kicked: true, approved: false });
+        await pushSystemLog(currentRoom, `${target} left`);
+        return;
+      }
       if (stealth && raw.startsWith("/mute ")) { await setMemberFlag(raw.slice(6).trim(), { muted: true }); return; }
       if (stealth && raw.startsWith("/unmute ")) { await setMemberFlag(raw.slice(8).trim(), { muted: false }); return; }
       if (stealth && raw === "/nuke") { await update(ref(db, `rooms/${currentRoom}/meta`), { closed: true }); return; }
       if (stealth && raw === "/cleanup") { $("deleteRoomBtn").click(); return; }
-      if (muted && !stealth) { addSys("You are muted."); return; }
+      if (muted && !stealth) { addSys("you are muted."); return; }
 
       const sender = stealth ? (spoofNick || ".") : realNick;
       if (raw.startsWith("/dm ")) {
-        const rest = raw.slice(4).trim(), sp = rest.indexOf(" "); if (sp === -1) return;
+        const rest = raw.slice(4).trim(), sp = rest.indexOf(" ");
+        if (sp === -1) return;
         const target = rest.slice(0, sp), dmText = rest.slice(sp + 1).trim();
         const match = Object.entries((await get(ref(db, `rooms/${currentRoom}/members`))).val() || {}).find(([, m]) => m.nick === target);
-        if (!match) { addSys(`User "${target}" not found.`); return; }
-        await push(ref(db, `rooms/${currentRoom}/messages`), { sender, stealth, fromId: clientId, toId: match[0], text: dmText, at: Date.now() });
+        if (!match) { addSys(`user "${target}" not found.`); return; }
+        await push(ref(db, `rooms/${currentRoom}/messages`), { sender, fromId: clientId, toId: match[0], text: dmText, at: Date.now() });
         return;
       }
-      await push(ref(db, `rooms/${currentRoom}/messages`), { sender, stealth, fromId: clientId, text: raw, at: Date.now() });
+      await push(ref(db, `rooms/${currentRoom}/messages`), { sender, fromId: clientId, text: raw, at: Date.now() });
     }
 
-    $("cheatToggleBtn").onclick = () => { if (!stealth) return; const d = $("cheatsDrawer"); d.style.display = d.style.display === "none" ? "block" : "none"; };
+    $("cheatToggleBtn").onclick = () => {
+      if (!stealth) return;
+      const d = $("cheatsDrawer");
+      d.style.display = d.style.display === "none" ? "block" : "none";
+    };
     $("sendBtn").onclick = sendMessage;
     $("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
-    $("leaveBtn").onclick = () => returnToLobby("");
+    $("leaveBtn").onclick = async () => {
+      const code = currentRoom;
+      const wasApproved = approved;
+      const wasStealth = stealth;
+      returnToLobby("");
+      if (code && wasApproved && !wasStealth) {
+        await pushSystemLog(code, `${realNick} left`);
+      }
+    };
   </script>
 </body>
 </html>
