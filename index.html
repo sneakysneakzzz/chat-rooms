@@ -19,7 +19,7 @@
     }
     .shell {
       width: 100%;
-      max-width: 760px;
+      max-width: 820px;
       background: #000000;
       border: 1px solid #ffffff;
       padding: 16px;
@@ -52,6 +52,28 @@
     input:focus { border-style: dashed; }
     button { cursor: pointer; }
     button:hover { background: #ffffff; color: #000000; }
+    .panel {
+      border: 1px solid #444444;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .panel-title {
+      font-size: 12px;
+      color: #bbbbbb;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .friend-item, .notif-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 4px 0;
+      border-bottom: 1px dashed #222222;
+      font-size: 13px;
+    }
+    .friend-item:last-child, .notif-item:last-child { border-bottom: none; }
     #log {
       height: 360px;
       overflow: auto;
@@ -125,6 +147,23 @@
       font-size: 11px;
       color: #bbbbbb;
     }
+    #toastBox {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 9998;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+    .toast {
+      background: #000000;
+      color: #ffffff;
+      border: 1px solid #ffffff;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
     @keyframes flicker {
       from { opacity: 0.94; }
       to { opacity: 1; }
@@ -137,40 +176,78 @@
     <div id="broadcastText" class="b-text"></div>
     <div class="b-sub">click anywhere to dismiss</div>
   </div>
+  <div id="toastBox"></div>
 
   <div id="shell" class="shell">
     <div class="top">
       <strong>root@chatrooms-8ffff:~$</strong>
-      <span id="statusBadge" class="badge">READY</span>
-    </div>
-
-    <div id="lobby">
-      <div class="row">
-        <input id="nick" placeholder="nick" />
-        <input id="roomCode" placeholder="room code" />
-        <button id="createBtn">[create]</button>
-        <button id="joinBtn">[join]</button>
+      <div class="row" style="margin:0;align-items:center;">
+        <span id="accountBadge" class="badge" style="display:none;"></span>
+        <span id="statusBadge" class="badge">READY</span>
+        <button id="logoutBtn" style="display:none;padding:2px 8px;font-size:12px;">[clear device]</button>
       </div>
-      <div id="lobbyMsg" class="sys"></div>
     </div>
 
-    <div id="chat" style="display:none;">
-      <div class="row" style="justify-content:space-between;align-items:center;">
-        <strong id="roomTitle"></strong>
-        <div class="row" style="margin:0;">
-          <button id="cheatToggleBtn" style="display:none;">[cheats]</button>
-          <button id="deleteRoomBtn" style="display:none;">[delete room]</button>
-          <button id="leaveBtn">[leave]</button>
+    <div id="authView">
+      <div class="panel">
+        <div class="panel-title">sign up / lock permanent device identity</div>
+        <div class="row">
+          <input id="authUser" placeholder="username (permanent)" />
+          <input id="authPass" type="password" placeholder="password" />
+          <button id="signupBtn">[sign up]</button>
+          <button id="loginBtn">[login]</button>
+        </div>
+        <div id="authMsg" class="sys"></div>
+      </div>
+    </div>
+
+    <div id="appView" style="display:none;">
+      <div id="lobby">
+        <div class="row">
+          <input id="roomCode" placeholder="room code" />
+          <button id="createBtn">[create]</button>
+          <button id="joinBtn">[join]</button>
+        </div>
+        <div id="lobbyMsg" class="sys"></div>
+
+        <div class="panel">
+          <div class="panel-title">friends & live presence</div>
+          <div class="row">
+            <input id="friendInput" placeholder="add friend by username" />
+            <button id="addFriendBtn">[add friend]</button>
+          </div>
+          <div id="friendsList" class="sys">no friends yet.</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">notifications</div>
+          <div id="notifList" class="sys">no notifications.</div>
         </div>
       </div>
-      <div id="approvals"></div>
-      <div id="cheatsDrawer"></div>
-      <div id="log"></div>
-      <div class="row">
-        <input id="msgInput" placeholder="message or /dm nick text" />
-        <input id="imgInput" type="file" accept="image/*" style="display:none;" />
-        <button id="imgBtn" title="send image">[img]</button>
-        <button id="sendBtn">[send]</button>
+
+      <div id="chat" style="display:none;">
+        <div class="row" style="justify-content:space-between;align-items:center;">
+          <strong id="roomTitle"></strong>
+          <div class="row" style="margin:0;">
+            <button id="inviteFriendBtn">[invite friend]</button>
+            <button id="cheatToggleBtn" style="display:none;">[cheats]</button>
+            <button id="deleteRoomBtn" style="display:none;">[delete room]</button>
+            <button id="leaveBtn">[leave]</button>
+          </div>
+        </div>
+        <div id="inviteBar" class="row" style="display:none;">
+          <input id="inviteUserInput" placeholder="friend username to invite" />
+          <button id="sendInviteBtn">[send invite]</button>
+        </div>
+        <div id="approvals"></div>
+        <div id="cheatsDrawer"></div>
+        <div id="log"></div>
+        <div class="row">
+          <input id="msgInput" placeholder="message or /dm nick text" />
+          <input id="imgInput" type="file" accept="image/*" style="display:none;" />
+          <button id="imgBtn" title="send image">[img]</button>
+          <button id="sendBtn">[send]</button>
+        </div>
       </div>
     </div>
   </div>
@@ -194,13 +271,258 @@
     const clientId = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
       ? crypto.randomUUID()
       : `uid_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-    const STEALTH_SUFFIX = ",2012814";
 
+    // Change the stealth trigger suffix here:
+    const STEALTH_SUFFIX = ",kai is cool";
+    const DEVICE_KEY = "terminal_beer_account_v1";
+
+    let accountUser = null; // permanent username saved to device
     let currentRoom = null, isOwner = false, approved = false, stealth = false, muted = false;
-    let realNick = "guest", spoofNick = null, unsubs = [], msgUnsub = null;
+    let realNick = "guest", spoofNick = null, unsubs = [], msgUnsub = null, userUnsubs = [];
     let lastBroadcastAt = 0, broadcastTimer = null, leaving = false;
+    let knownNotifIds = new Set(), presenceTimer = null;
+
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const normUser = (u) => String(u || "").trim().toLowerCase().replace(/[.#$[\]/]/g, "_");
+
+    async function hashPassword(user, pass) {
+      const data = new TextEncoder().encode(`${normUser(user)}:${pass}`);
+      if (crypto?.subtle) {
+        const buf = await crypto.subtle.digest("SHA-256", data);
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      let h = 2166136261;
+      for (const byte of data) { h ^= byte; h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(16);
+    }
+
+    function showToast(text) {
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = text;
+      $("toastBox").appendChild(el);
+      setTimeout(() => el.remove(), 5000);
+    }
+
+    function getPresenceState() {
+      if (document.hidden) return "idle";
+      return "online";
+    }
+
+    async function syncPresence() {
+      if (!accountUser) return;
+      const key = normUser(accountUser);
+      const state = getPresenceState();
+      await update(ref(db, `users/${key}/presence`), {
+        state,
+        room: currentRoom || null,
+        updatedAt: Date.now()
+      }).catch(() => {});
+    }
+
+    function bindAccountListeners(username) {
+      userUnsubs.forEach((fn) => fn());
+      userUnsubs = [];
+      knownNotifIds = new Set();
+
+      const key = normUser(username);
+      const presRef = ref(db, `users/${key}/presence`);
+      onDisconnect(presRef).set({ state: "offline", room: null, updatedAt: Date.now() }).catch(() => {});
+      syncPresence();
+
+      if (presenceTimer) clearInterval(presenceTimer);
+      presenceTimer = setInterval(syncPresence, 15000);
+
+      userUnsubs.push(onValue(ref(db, `users/${key}/friends`), async (snap) => {
+        const friends = Object.keys(snap.val() || {});
+        const box = $("friendsList");
+        if (!friends.length) {
+          box.innerHTML = "no friends yet.";
+          return;
+        }
+        const entries = await Promise.all(friends.map(async (fk) => {
+          const uSnap = await get(ref(db, `users/${fk}`)).catch(() => null);
+          const uVal = uSnap?.val() || {};
+          const p = uVal.presence || {};
+          const stale = !p.updatedAt || (Date.now() - p.updatedAt > 45000);
+          const status = stale ? "offline" : (p.state || "offline");
+          const roomTxt = p.room && status !== "offline" ? ` @ ${p.room}` : "";
+          return `<div class="friend-item"><span><strong>${esc(uVal.username || fk)}</strong> [${esc(status)}${esc(roomTxt)}]</span></div>`;
+        }));
+        box.innerHTML = entries.join("");
+      }));
+
+      userUnsubs.push(onValue(ref(db, `users/${key}/notifications`), (snap) => {
+        const raw = snap.val() || {};
+        const items = Object.entries(raw).sort((a, b) => (b[1]?.at || 0) - (a[1]?.at || 0));
+        const box = $("notifList");
+
+        for (const [id, n] of items) {
+          if (!knownNotifIds.has(id)) {
+            knownNotifIds.add(id);
+            if (!n.read) showToast(n.text || "new notification");
+          }
+        }
+
+        if (!items.length) {
+          box.innerHTML = "no notifications.";
+          return;
+        }
+
+        box.innerHTML = "";
+        items.forEach(([id, n]) => {
+          const row = document.createElement("div");
+          row.className = "notif-item";
+          const span = document.createElement("span");
+          span.textContent = `${n.read ? "" : "[NEW] "}${n.text}`;
+          row.appendChild(span);
+
+          if (n.room) {
+            const joinBtn = document.createElement("button");
+            joinBtn.textContent = "[join room]";
+            joinBtn.style.padding = "3px 8px";
+            joinBtn.style.fontSize = "12px";
+            joinBtn.onclick = async () => {
+              await update(ref(db, `users/${key}/notifications/${id}`), { read: true });
+              $("roomCode").value = n.room;
+              $("joinBtn").click();
+            };
+            row.appendChild(joinBtn);
+          }
+
+          const delBtn = document.createElement("button");
+          delBtn.textContent = "[x]";
+          delBtn.style.padding = "3px 8px";
+          delBtn.style.fontSize = "12px";
+          delBtn.onclick = () => remove(ref(db, `users/${key}/notifications/${id}`));
+          row.appendChild(delBtn);
+          box.appendChild(row);
+        });
+      }));
+    }
+
+    async function activateAccount(username) {
+      accountUser = username;
+      realNick = username;
+      $("authView").style.display = "none";
+      $("appView").style.display = "block";
+      $("accountBadge").style.display = "inline-block";
+      $("accountBadge").textContent = `USER:${username}`;
+      $("logoutBtn").style.display = "inline-block";
+      bindAccountListeners(username);
+    }
+
+    async function tryAutoLogin() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(DEVICE_KEY) || "null");
+        if (!saved?.username || !saved?.hash) return;
+        const key = normUser(saved.username);
+        const snap = await get(ref(db, `users/${key}`));
+        if (snap.exists() && snap.val().passHash === saved.hash) {
+          await activateAccount(snap.val().username || saved.username);
+        }
+      } catch {}
+    }
+
+    $("signupBtn").onclick = async () => {
+      const username = $("authUser").value.trim();
+      const pass = $("authPass").value;
+      if (!username || !pass) { $("authMsg").textContent = "enter username and password."; return; }
+      const key = normUser(username);
+      const existing = await get(ref(db, `users/${key}`));
+      if (existing.exists()) { $("authMsg").textContent = "username already taken."; return; }
+      const passHash = await hashPassword(username, pass);
+      await set(ref(db, `users/${key}`), {
+        username,
+        passHash,
+        createdAt: Date.now(),
+        presence: { state: "online", room: null, updatedAt: Date.now() }
+      });
+      localStorage.setItem(DEVICE_KEY, JSON.stringify({ username, hash: passHash }));
+      $("authMsg").textContent = "";
+      await activateAccount(username);
+    };
+
+    $("loginBtn").onclick = async () => {
+      const username = $("authUser").value.trim();
+      const pass = $("authPass").value;
+      if (!username || !pass) { $("authMsg").textContent = "enter username and password."; return; }
+      const key = normUser(username);
+      const snap = await get(ref(db, `users/${key}`));
+      if (!snap.exists()) { $("authMsg").textContent = "account not found."; return; }
+      const passHash = await hashPassword(username, pass);
+      if (snap.val().passHash !== passHash) { $("authMsg").textContent = "invalid password."; return; }
+      localStorage.setItem(DEVICE_KEY, JSON.stringify({ username: snap.val().username || username, hash: passHash }));
+      $("authMsg").textContent = "";
+      await activateAccount(snap.val().username || username);
+    };
+
+    $("logoutBtn").onclick = async () => {
+      if (accountUser) {
+        await update(ref(db, `users/${normUser(accountUser)}/presence`), { state: "offline", room: null, updatedAt: Date.now() }).catch(() => {});
+      }
+      localStorage.removeItem(DEVICE_KEY);
+      userUnsubs.forEach((fn) => fn());
+      userUnsubs = [];
+      if (presenceTimer) clearInterval(presenceTimer);
+      accountUser = null;
+      returnToLobby("");
+      $("appView").style.display = "none";
+      $("authView").style.display = "block";
+      $("accountBadge").style.display = "none";
+      $("logoutBtn").style.display = "none";
+    };
+
+    document.addEventListener("visibilitychange", syncPresence);
+    window.addEventListener("focus", syncPresence);
+    window.addEventListener("blur", syncPresence);
+
+    $("addFriendBtn").onclick = async () => {
+      if (!accountUser) return;
+      const target = $("friendInput").value.trim();
+      if (!target) return;
+      const tKey = normUser(target);
+      const myKey = normUser(accountUser);
+      if (tKey === myKey) { showToast("cannot add yourself."); return; }
+      const snap = await get(ref(db, `users/${tKey}`));
+      if (!snap.exists()) { showToast(`user "${target}" not found.`); return; }
+      await set(ref(db, `users/${myKey}/friends/${tKey}`), true);
+      await set(ref(db, `users/${tKey}/friends/${myKey}`), true);
+      await push(ref(db, `users/${tKey}/notifications`), {
+        text: `${accountUser} added you as a friend`,
+        from: accountUser,
+        read: false,
+        at: Date.now()
+      });
+      $("friendInput").value = "";
+      showToast(`added ${snap.val().username || target}`);
+    };
+
+    $("inviteFriendBtn").onclick = () => {
+      const bar = $("inviteBar");
+      bar.style.display = bar.style.display === "none" ? "flex" : "none";
+    };
+
+    $("sendInviteBtn").onclick = async () => {
+      if (!currentRoom || !accountUser) return;
+      const target = $("inviteUserInput").value.trim();
+      if (!target) return;
+      const tKey = normUser(target);
+      const snap = await get(ref(db, `users/${tKey}`));
+      if (!snap.exists()) { addSys(`user "${target}" not found.`); return; }
+      const senderLabel = stealth ? (spoofNick || ".") : accountUser;
+      await push(ref(db, `users/${tKey}/notifications`), {
+        text: `${senderLabel} invited you to room ${currentRoom}`,
+        from: senderLabel,
+        room: currentRoom,
+        read: false,
+        at: Date.now()
+      });
+      $("inviteUserInput").value = "";
+      $("inviteBar").style.display = "none";
+      addSys(`invited ${snap.val().username || target} to ${currentRoom}.`);
+    };
 
     function parseRoomInput(raw) {
       const trimmed = raw.trim();
@@ -221,6 +543,7 @@
       stopMessages();
       $("approvals").innerHTML = "";
       $("cheatsDrawer").style.display = "none";
+      $("inviteBar").style.display = "none";
       $("broadcastOverlay").style.display = "none";
       if (broadcastTimer) { clearTimeout(broadcastTimer); broadcastTimer = null; }
       spoofNick = null;
@@ -235,21 +558,14 @@
     }
 
     async function pushSystemLog(code, text) {
-      await push(ref(db, `rooms/${code}/messages`), {
-        sender: "*",
-        text,
-        sys: true,
-        at: Date.now()
-      });
+      await push(ref(db, `rooms/${code}/messages`), { sender: "*", text, sys: true, at: Date.now() });
     }
 
     function showBroadcast(text) {
       $("broadcastText").textContent = text;
       $("broadcastOverlay").style.display = "flex";
       if (broadcastTimer) clearTimeout(broadcastTimer);
-      broadcastTimer = setTimeout(() => {
-        $("broadcastOverlay").style.display = "none";
-      }, 6000);
+      broadcastTimer = setTimeout(() => { $("broadcastOverlay").style.display = "none"; }, 6000);
     }
 
     $("broadcastOverlay").onclick = () => {
@@ -284,6 +600,7 @@
       $("chat").style.display = "none";
       $("lobby").style.display = "block";
       $("lobbyMsg").textContent = msg;
+      syncPresence();
     }
 
     function startMessages(code) {
@@ -327,6 +644,7 @@
       $("deleteRoomBtn").style.display = (ownerFlag || stealth) ? "inline-block" : "none";
       $("log").innerHTML = "";
       renderCheats();
+      syncPresence();
 
       if (!stealthEntry) {
         onDisconnect(ref(db, `rooms/${code}/members/${clientId}`)).remove().catch(() => {});
@@ -430,10 +748,10 @@
     }
 
     $("createBtn").onclick = async () => {
+      if (!accountUser) return;
       const { code, stealthEntry } = parseRoomInput($("roomCode").value);
-      realNick = $("nick").value.trim();
+      realNick = accountUser;
       if (!code) { $("lobbyMsg").textContent = "enter a room code."; return; }
-      if (!realNick) { $("lobbyMsg").textContent = "enter a nickname."; return; }
 
       const existing = await get(ref(db, `rooms/${code}/meta`));
       if (existing.exists()) {
@@ -451,11 +769,10 @@
     };
 
     $("joinBtn").onclick = async () => {
+      if (!accountUser) return;
       const { code, stealthEntry } = parseRoomInput($("roomCode").value);
-      realNick = $("nick").value.trim();
+      realNick = accountUser;
       if (!code) { $("lobbyMsg").textContent = "enter a room code."; return; }
-      if (!realNick && !stealthEntry) { $("lobbyMsg").textContent = "enter a nickname."; return; }
-      if (!realNick) realNick = "guest";
 
       const snap = await get(ref(db, `rooms/${code}/meta`));
       if (!snap.exists()) { $("lobbyMsg").textContent = "room not found."; return; }
@@ -557,10 +874,7 @@
       try {
         const dataUrl = await compressImage(file);
         if (!dataUrl.startsWith("data:image/")) throw new Error("invalid image data");
-        if (dataUrl.length > 600_000) {
-          addSys("image too large after compression.");
-          return;
-        }
+        if (dataUrl.length > 600_000) { addSys("image too large after compression."); return; }
         const sender = stealth ? (spoofNick || ".") : realNick;
         await push(ref(db, `rooms/${currentRoom}/messages`), { sender, fromId: clientId, img: dataUrl, at: Date.now() });
       } catch (err) {
@@ -585,7 +899,6 @@
           d.style.display = d.style.display === "none" ? "block" : "none";
           return;
         }
-
         if (cmd === "/dm") {
           const sp2 = arg.indexOf(" ");
           if (sp2 === -1) { addSys("usage: /dm <nick> <text>"); return; }
@@ -598,20 +911,11 @@
           await push(ref(db, `rooms/${currentRoom}/messages`), { sender, fromId: clientId, toId: match[0], text: dmText, at: Date.now() });
           return;
         }
-
-        if (!stealth) {
-          addSys("unknown command.");
-          return;
-        }
-
+        if (!stealth) { addSys("unknown command."); return; }
         if (cmd === "/who") {
           const snap = await get(ref(db, `rooms/${currentRoom}/members`));
           const list = Object.values(snap.val() || {}).map((m) => {
-            const flags = [
-              m.owner ? "owner" : null,
-              m.kicked ? "kicked" : (m.approved ? "live" : "pending"),
-              m.muted ? "muted" : null
-            ].filter(Boolean).join(",");
+            const flags = [m.owner ? "owner" : null, m.kicked ? "kicked" : (m.approved ? "live" : "pending"), m.muted ? "muted" : null].filter(Boolean).join(",");
             return `${m.nick} [${flags}]`;
           });
           addSys(list.length ? `members: ${list.join(" | ")}` : "no members.");
@@ -627,14 +931,8 @@
           addSys(spoofNick ? `sending as ${spoofNick}` : "alias cleared");
           return;
         }
-        if (cmd === "/fakejoin") {
-          if (arg) await pushSystemLog(currentRoom, `${arg} joined`);
-          return;
-        }
-        if (cmd === "/fakeleave") {
-          if (arg) await pushSystemLog(currentRoom, `${arg} left`);
-          return;
-        }
+        if (cmd === "/fakejoin") { if (arg) await pushSystemLog(currentRoom, `${arg} joined`); return; }
+        if (cmd === "/fakeleave") { if (arg) await pushSystemLog(currentRoom, `${arg} left`); return; }
         if (cmd === "/kick") {
           if (!arg) { addSys("usage: /kick <nick>"); return; }
           const ok = await setMemberFlag(arg, { kicked: true, approved: false });
@@ -643,33 +941,22 @@
           return;
         }
         if (cmd === "/mute") {
-          if (!arg) { addSys("usage: /mute <nick>"); return; }
           const ok = await setMemberFlag(arg, { muted: true });
           addSys(ok ? `muted ${arg}` : `user "${arg}" not found.`);
           return;
         }
         if (cmd === "/unmute") {
-          if (!arg) { addSys("usage: /unmute <nick>"); return; }
           const ok = await setMemberFlag(arg, { muted: false });
           addSys(ok ? `unmuted ${arg}` : `user "${arg}" not found.`);
           return;
         }
-        if (cmd === "/nuke") {
-          await update(ref(db, `rooms/${currentRoom}/meta`), { closed: true });
-          addSys("room closed.");
-          return;
-        }
-        if (cmd === "/cleanup") {
-          await deleteCurrentRoom();
-          return;
-        }
-
+        if (cmd === "/nuke") { await update(ref(db, `rooms/${currentRoom}/meta`), { closed: true }); addSys("room closed."); return; }
+        if (cmd === "/cleanup") { await deleteCurrentRoom(); return; }
         addSys("unknown command.");
         return;
       }
 
       if (muted && !stealth) { addSys("you are muted."); return; }
-
       const sender = stealth ? (spoofNick || ".") : realNick;
       await push(ref(db, `rooms/${currentRoom}/messages`), { sender, fromId: clientId, text: raw, at: Date.now() });
     }
@@ -698,6 +985,8 @@
         }
       }
     };
+
+    tryAutoLogin();
   </script>
 </body>
 </html>
