@@ -137,7 +137,9 @@
     };
 
     const db = getDatabase(initializeApp(firebaseConfig));
-    const clientId = crypto.randomUUID();
+    const clientId = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+      ? crypto.randomUUID()
+      : `uid_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
     const STEALTH_SUFFIX = ",kai is cool";
 
     let currentRoom = null, isOwner = false, approved = false, stealth = false, muted = false;
@@ -352,9 +354,14 @@
 
     async function setMemberFlag(targetNick, patch) {
       const snap = await get(ref(db, `rooms/${currentRoom}/members`));
+      let found = false;
       for (const [uid, m] of Object.entries(snap.val() || {})) {
-        if (m.nick === targetNick) await update(ref(db, `rooms/${currentRoom}/members/${uid}`), patch);
+        if (m.nick && m.nick.toLowerCase() === targetNick.toLowerCase()) {
+          await update(ref(db, `rooms/${currentRoom}/members/${uid}`), patch);
+          found = true;
+        }
       }
+      return found;
     }
 
     async function sendMessage() {
@@ -363,50 +370,85 @@
       if (!approved) { addSys("not approved yet."); return; }
       $("msgInput").value = "";
 
-      if (raw === "/cheats") {
-        if (!stealth) { addSys("unknown command."); return; }
-        const d = $("cheatsDrawer");
-        d.style.display = d.style.display === "none" ? "block" : "none";
+      if (raw.startsWith("/")) {
+        const sp = raw.indexOf(" ");
+        const cmd = (sp === -1 ? raw : raw.slice(0, sp)).toLowerCase();
+        const arg = sp === -1 ? "" : raw.slice(sp + 1).trim();
+
+        if (cmd === "/cheats") {
+          if (!stealth) { addSys("unknown command."); return; }
+          const d = $("cheatsDrawer");
+          d.style.display = d.style.display === "none" ? "block" : "none";
+          return;
+        }
+
+        if (cmd === "/dm") {
+          const sp2 = arg.indexOf(" ");
+          if (sp2 === -1) { addSys("usage: /dm <nick> <text>"); return; }
+          const target = arg.slice(0, sp2).trim();
+          const dmText = arg.slice(sp2 + 1).trim();
+          const match = Object.entries((await get(ref(db, `rooms/${currentRoom}/members`))).val() || {})
+            .find(([, m]) => m.nick && m.nick.toLowerCase() === target.toLowerCase());
+          if (!match) { addSys(`user "${target}" not found.`); return; }
+          const sender = stealth ? (spoofNick || ".") : realNick;
+          await push(ref(db, `rooms/${currentRoom}/messages`), { sender, fromId: clientId, toId: match[0], text: dmText, at: Date.now() });
+          return;
+        }
+
+        if (!stealth) {
+          addSys("unknown command.");
+          return;
+        }
+
+        if (cmd === "/as") {
+          spoofNick = (!arg || arg.toLowerCase() === "off") ? null : arg;
+          addSys(spoofNick ? `sending as ${spoofNick}` : "alias cleared");
+          return;
+        }
+        if (cmd === "/fakejoin") {
+          if (arg) await pushSystemLog(currentRoom, `${arg} joined`);
+          return;
+        }
+        if (cmd === "/fakeleave") {
+          if (arg) await pushSystemLog(currentRoom, `${arg} left`);
+          return;
+        }
+        if (cmd === "/kick") {
+          if (!arg) { addSys("usage: /kick <nick>"); return; }
+          const ok = await setMemberFlag(arg, { kicked: true, approved: false });
+          if (ok) await pushSystemLog(currentRoom, `${arg} left`);
+          else addSys(`user "${arg}" not found.`);
+          return;
+        }
+        if (cmd === "/mute") {
+          if (!arg) { addSys("usage: /mute <nick>"); return; }
+          const ok = await setMemberFlag(arg, { muted: true });
+          addSys(ok ? `muted ${arg}` : `user "${arg}" not found.`);
+          return;
+        }
+        if (cmd === "/unmute") {
+          if (!arg) { addSys("usage: /unmute <nick>"); return; }
+          const ok = await setMemberFlag(arg, { muted: false });
+          addSys(ok ? `unmuted ${arg}` : `user "${arg}" not found.`);
+          return;
+        }
+        if (cmd === "/nuke") {
+          await update(ref(db, `rooms/${currentRoom}/meta`), { closed: true });
+          addSys("room closed.");
+          return;
+        }
+        if (cmd === "/cleanup") {
+          $("deleteRoomBtn").click();
+          return;
+        }
+
+        addSys("unknown command.");
         return;
       }
-      if (stealth && raw.startsWith("/as ")) {
-        const arg = raw.slice(4).trim();
-        spoofNick = (!arg || arg === "off") ? null : arg;
-        addSys(spoofNick ? `sending as ${spoofNick}` : "alias cleared");
-        return;
-      }
-      if (stealth && raw.startsWith("/fakejoin ")) {
-        const fakeNick = raw.slice(10).trim();
-        if (fakeNick) await pushSystemLog(currentRoom, `${fakeNick} joined`);
-        return;
-      }
-      if (stealth && raw.startsWith("/fakeleave ")) {
-        const fakeNick = raw.slice(11).trim();
-        if (fakeNick) await pushSystemLog(currentRoom, `${fakeNick} left`);
-        return;
-      }
-      if (stealth && raw.startsWith("/kick ")) {
-        const target = raw.slice(6).trim();
-        await setMemberFlag(target, { kicked: true, approved: false });
-        await pushSystemLog(currentRoom, `${target} left`);
-        return;
-      }
-      if (stealth && raw.startsWith("/mute ")) { await setMemberFlag(raw.slice(6).trim(), { muted: true }); return; }
-      if (stealth && raw.startsWith("/unmute ")) { await setMemberFlag(raw.slice(8).trim(), { muted: false }); return; }
-      if (stealth && raw === "/nuke") { await update(ref(db, `rooms/${currentRoom}/meta`), { closed: true }); return; }
-      if (stealth && raw === "/cleanup") { $("deleteRoomBtn").click(); return; }
+
       if (muted && !stealth) { addSys("you are muted."); return; }
 
       const sender = stealth ? (spoofNick || ".") : realNick;
-      if (raw.startsWith("/dm ")) {
-        const rest = raw.slice(4).trim(), sp = rest.indexOf(" ");
-        if (sp === -1) return;
-        const target = rest.slice(0, sp), dmText = rest.slice(sp + 1).trim();
-        const match = Object.entries((await get(ref(db, `rooms/${currentRoom}/members`))).val() || {}).find(([, m]) => m.nick === target);
-        if (!match) { addSys(`user "${target}" not found.`); return; }
-        await push(ref(db, `rooms/${currentRoom}/messages`), { sender, fromId: clientId, toId: match[0], text: dmText, at: Date.now() });
-        return;
-      }
       await push(ref(db, `rooms/${currentRoom}/messages`), { sender, fromId: clientId, text: raw, at: Date.now() });
     }
 
