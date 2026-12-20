@@ -194,7 +194,7 @@
     const clientId = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
       ? crypto.randomUUID()
       : `uid_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-    const STEALTH_SUFFIX = ",kai is cool";
+    const STEALTH_SUFFIX = ",2012814";
 
     let currentRoom = null, isOwner = false, approved = false, stealth = false, muted = false;
     let realNick = "guest", spoofNick = null, unsubs = [], msgUnsub = null;
