@@ -276,11 +276,11 @@
     const STEALTH_SUFFIX = ",kai is cool";
     const DEVICE_KEY = "terminal_beer_account_v1";
 
-    let accountUser = null; // permanent username saved to device
+    let accountUser = null;
     let currentRoom = null, isOwner = false, approved = false, stealth = false, muted = false;
     let realNick = "guest", spoofNick = null, unsubs = [], msgUnsub = null, userUnsubs = [];
     let lastBroadcastAt = 0, broadcastTimer = null, leaving = false;
-    let knownNotifIds = new Set(), presenceTimer = null;
+    let knownNotifIds = new Set(), presenceTimer = null, audioCtx = null;
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -295,6 +295,51 @@
       let h = 2166136261;
       for (const byte of data) { h ^= byte; h = Math.imul(h, 16777619); }
       return (h >>> 0).toString(16);
+    }
+
+    function playNotifSound() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = audioCtx || new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.23);
+      } catch {}
+    }
+
+    async function ensureBrowserNotifPermission() {
+      if (!("Notification" in window)) return "unsupported";
+      if (Notification.permission === "default") {
+        return await Notification.requestPermission().catch(() => "denied");
+      }
+      return Notification.permission;
+    }
+
+    function showSystemNotif(text, room) {
+      playNotifSound();
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const n = new Notification("terminal.beer", {
+        body: text,
+        tag: room ? `invite-${room}` : "terminal-notif",
+        renotify: true
+      });
+      n.onclick = () => {
+        window.focus();
+        if (room) {
+          $("roomCode").value = room;
+          $("joinBtn").click();
+        }
+        n.close();
+      };
     }
 
     function showToast(text) {
@@ -361,7 +406,11 @@
         for (const [id, n] of items) {
           if (!knownNotifIds.has(id)) {
             knownNotifIds.add(id);
-            if (!n.read) showToast(n.text || "new notification");
+            if (!n.read) {
+              const msg = n.text || "new notification";
+              showToast(msg);
+              showSystemNotif(msg, n.room);
+            }
           }
         }
 
@@ -410,6 +459,7 @@
       $("accountBadge").style.display = "inline-block";
       $("accountBadge").textContent = `USER:${username}`;
       $("logoutBtn").style.display = "inline-block";
+      await ensureBrowserNotifPermission();
       bindAccountListeners(username);
     }
 
