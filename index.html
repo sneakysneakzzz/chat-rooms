@@ -90,7 +90,6 @@
       padding: 6px 10px;
       margin-bottom: 8px;
     }
-    /* Hacker broadcast overlay */
     #broadcastOverlay {
       display: none;
       position: fixed;
@@ -489,23 +488,41 @@
 
     function compressImage(file) {
       return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = reject;
-        reader.onload = () => {
-          const img = new Image();
-          img.onerror = reject;
-          img.onload = () => {
+        if (!file.type || !file.type.startsWith("image/")) {
+          reject(new Error("unsupported file type"));
+          return;
+        }
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
             const maxW = 800;
-            const scale = Math.min(1, maxW / img.width);
+            const scale = Math.min(1, maxW / (img.width || maxW));
             const canvas = document.createElement("canvas");
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", 0.72));
-          };
-          img.src = reader.result;
+            canvas.width = Math.max(1, Math.round((img.width || maxW) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || maxW) * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const out = canvas.toDataURL("image/jpeg", 0.72);
+            URL.revokeObjectURL(objectUrl);
+            resolve(out);
+          } catch (err) {
+            URL.revokeObjectURL(objectUrl);
+            reject(err);
+          }
         };
-        reader.readAsDataURL(file);
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          if (file.size <= 350_000) {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onerror = () => reject(new Error("decode failed"));
+            reader.readAsDataURL(file);
+          } else {
+            reject(new Error("format not supported by browser (try PNG/JPG)"));
+          }
+        };
+        img.src = objectUrl;
       });
     }
 
@@ -522,10 +539,15 @@
       if (muted && !stealth) { addSys("you are muted."); return; }
       try {
         const dataUrl = await compressImage(file);
+        if (!dataUrl.startsWith("data:image/")) throw new Error("invalid image data");
+        if (dataUrl.length > 1_200_000) {
+          addSys("image too large after compression.");
+          return;
+        }
         const sender = stealth ? (spoofNick || ".") : realNick;
         await push(ref(db, `rooms/${currentRoom}/messages`), { sender, fromId: clientId, img: dataUrl, at: Date.now() });
-      } catch {
-        addSys("failed to process image.");
+      } catch (err) {
+        addSys(`failed to process image (${err?.message || "error"}).`);
       }
     };
 
