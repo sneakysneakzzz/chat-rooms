@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>terminal</title>
+  <title>terminal://rooms</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -177,7 +177,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-    import { getDatabase, ref, get, set, push, onValue, update, remove } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
+    import { getDatabase, ref, get, set, push, onValue, update, remove, onDisconnect } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCh4eulvX7UPppV6NN-VeDS6ufKIz-YtpM",
@@ -328,10 +328,15 @@
       $("log").innerHTML = "";
       renderCheats();
 
+      if (!stealthEntry) {
+        onDisconnect(ref(db, `rooms/${code}/members/${clientId}`)).remove().catch(() => {});
+        onDisconnect(ref(db, `rooms/${code}/pending/${clientId}`)).remove().catch(() => {});
+      }
+
       if (approved) startMessages(code);
       else addSys("waiting for owner approval...");
 
-      unsubs.push(onValue(ref(db, `rooms/${code}`), (snap) => {
+      unsubs.push(onValue(ref(db, `rooms/${code}/meta`), (snap) => {
         if (!snap.exists() && currentRoom === code) returnToLobby("room deleted.");
       }));
 
@@ -467,19 +472,25 @@
       bindRoom(code, false, stealthEntry);
     };
 
-    $("deleteRoomBtn").onclick = async () => {
+    async function deleteCurrentRoom() {
       if (!currentRoom || (!isOwner && !stealth)) return;
       const code = currentRoom;
       returnToLobby(`deleted room:${code}`);
-      await remove(ref(db, `rooms/${code}`));
-    };
+      await set(ref(db, `rooms/${code}`), null);
+    }
+
+    $("deleteRoomBtn").onclick = deleteCurrentRoom;
 
     async function setMemberFlag(targetNick, patch) {
       const snap = await get(ref(db, `rooms/${currentRoom}/members`));
       let found = false;
       for (const [uid, m] of Object.entries(snap.val() || {})) {
         if (m.nick && m.nick.toLowerCase() === targetNick.toLowerCase()) {
-          await update(ref(db, `rooms/${currentRoom}/members/${uid}`), patch);
+          if (patch.kicked) {
+            await remove(ref(db, `rooms/${currentRoom}/members/${uid}`));
+          } else {
+            await update(ref(db, `rooms/${currentRoom}/members/${uid}`), patch);
+          }
           found = true;
         }
       }
@@ -643,7 +654,7 @@
           return;
         }
         if (cmd === "/cleanup") {
-          $("deleteRoomBtn").click();
+          await deleteCurrentRoom();
           return;
         }
 
@@ -669,8 +680,14 @@
       const wasApproved = approved;
       const wasStealth = stealth;
       returnToLobby("");
-      if (code && wasApproved && !wasStealth) {
-        await pushSystemLog(code, `${realNick} left`);
+      if (code) {
+        if (!wasStealth) {
+          await remove(ref(db, `rooms/${code}/members/${clientId}`)).catch(() => {});
+          await remove(ref(db, `rooms/${code}/pending/${clientId}`)).catch(() => {});
+          if (wasApproved) {
+            await pushSystemLog(code, `${realNick} left`);
+          }
+        }
       }
     };
   </script>
