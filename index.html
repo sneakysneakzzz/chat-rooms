@@ -1,8 +1,12 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="terminal.beer" />
   <title>terminal://rooms</title>
   <style>
     * { box-sizing: border-box; }
@@ -202,6 +206,13 @@
     </div>
 
     <div id="appView" style="display:none;">
+      <div id="notifBanner" class="panel" style="display:none;">
+        <div class="row" style="margin:0;justify-content:space-between;align-items:center;">
+          <span id="notifPromptText" class="sys">enable notifications & sound for invites</span>
+          <button id="enableNotifsBtn">[allow notifications]</button>
+        </div>
+      </div>
+
       <div id="lobby">
         <div class="row">
           <input id="roomCode" placeholder="room code" />
@@ -280,11 +291,28 @@
     let currentRoom = null, isOwner = false, approved = false, stealth = false, muted = false;
     let realNick = "guest", spoofNick = null, unsubs = [], msgUnsub = null, userUnsubs = [];
     let lastBroadcastAt = 0, broadcastTimer = null, leaving = false;
-    let knownNotifIds = new Set(), presenceTimer = null, audioCtx = null;
+    let knownNotifIds = new Set(), presenceTimer = null, audioCtx = null, swReg = null;
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     const normUser = (u) => String(u || "").trim().toLowerCase().replace(/[.#$[\]/]/g, "_");
+
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    const isMac = /Macintosh|Mac OS X/i.test(ua) && !isIOS;
+    const isWindows = /Windows/i.test(ua);
+    const isLinux = /Linux/i.test(ua) && !isAndroid;
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || Boolean(navigator.standalone);
+
+    function detectPlatformLabel() {
+      if (isIOS) return "iPhone/iOS";
+      if (isAndroid) return "Android";
+      if (isMac) return "macOS";
+      if (isWindows) return "Windows";
+      if (isLinux) return "Linux";
+      return "Web";
+    }
 
     async function hashPassword(user, pass) {
       const data = new TextEncoder().encode(`${normUser(user)}:${pass}`);
@@ -297,49 +325,123 @@
       return (h >>> 0).toString(16);
     }
 
-    function playNotifSound() {
+    function unlockAudio() {
       try {
+        if ("audioSession" in navigator && navigator.audioSession) {
+          navigator.audioSession.type = "playback"; // Safari 16.4+ routes audio past silent switch
+        }
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
         audioCtx = audioCtx || new Ctx();
         if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      } catch {}
+    }
+
+    function playNotifSound() {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = "triangle";
         osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.22);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start();
-        osc.stop(audioCtx.currentTime + 0.23);
+        osc.stop(audioCtx.currentTime + 0.26);
       } catch {}
     }
 
-    async function ensureBrowserNotifPermission() {
-      if (!("Notification" in window)) return "unsupported";
-      if (Notification.permission === "default") {
-        return await Notification.requestPermission().catch(() => "denied");
+    document.addEventListener("pointerdown", unlockAudio, { passive: true });
+    document.addEventListener("keydown", unlockAudio, { passive: true });
+
+    async function registerServiceWorkerIfPossible() {
+      if (!("serviceWorker" in navigator)) return null;
+      try {
+        swReg = await navigator.serviceWorker.register("./sw.js");
+        return swReg;
+      } catch {
+        return null;
       }
-      return Notification.permission;
     }
 
-    function showSystemNotif(text, room) {
+    function refreshNotifBanner() {
+      const banner = $("notifBanner");
+      if (!accountUser) { banner.style.display = "none"; return; }
+      const platform = detectPlatformLabel();
+      const supported = "Notification" in window;
+
+      if (isIOS && !isStandalone) {
+        banner.style.display = "block";
+        $("notifPromptText").textContent = `${platform}: tap Share > Add to Home Screen, then open from Home Screen to allow notifications & sound.`;
+        $("enableNotifsBtn").textContent = "[enable sound]";
+        return;
+      }
+
+      if (!supported) {
+        banner.style.display = "block";
+        $("notifPromptText").textContent = `${platform}: browser notifications unsupported here; using in-app chime.`;
+        $("enableNotifsBtn").textContent = "[test chime]";
+        return;
+      }
+
+      if (Notification.permission === "granted") {
+        banner.style.display = "none";
+        return;
+      }
+
+      banner.style.display = "block";
+      $("notifPromptText").textContent = Notification.permission === "denied"
+        ? `${platform}: notifications blocked in browser settings.`
+        : `${platform}: allow notifications & sound for room invites.`;
+      $("enableNotifsBtn").textContent = "[allow notifications]";
+    }
+
+    async function requestNotifPermissionFromGesture() {
+      unlockAudio();
+      playNotifSound();
+      await registerServiceWorkerIfPossible();
+      if ("Notification" in window && Notification.permission === "default") {
+        await Notification.requestPermission().catch(() => "denied");
+      }
+      refreshNotifBanner();
+    }
+
+    $("enableNotifsBtn").onclick = requestNotifPermissionFromGesture;
+
+    async function showSystemNotif(text, room) {
       playNotifSound();
       if (!("Notification" in window) || Notification.permission !== "granted") return;
-      const n = new Notification("terminal.beer", {
-        body: text,
-        tag: room ? `invite-${room}` : "terminal-notif",
-        renotify: true
-      });
-      n.onclick = () => {
-        window.focus();
-        if (room) {
-          $("roomCode").value = room;
-          $("joinBtn").click();
+      if (isIOS && !isStandalone) return; // iOS Safari Web Push requires Home Screen PWA
+      try {
+        const reg = swReg || (await registerServiceWorkerIfPossible());
+        if (reg && typeof reg.showNotification === "function") {
+          await reg.showNotification("terminal.beer", {
+            body: text,
+            tag: room ? `invite-${room}` : "terminal-notif",
+            renotify: true,
+            data: { room: room || "" }
+          });
+          return;
         }
-        n.close();
-      };
+      } catch {}
+      try {
+        const n = new Notification("terminal.beer", {
+          body: text,
+          tag: room ? `invite-${room}` : "terminal-notif",
+          renotify: true
+        });
+        n.onclick = () => {
+          window.focus();
+          if (room) {
+            $("roomCode").value = room;
+            $("joinBtn").click();
+          }
+          n.close();
+        };
+      } catch {}
     }
 
     function showToast(text) {
@@ -362,6 +464,7 @@
       await update(ref(db, `users/${key}/presence`), {
         state,
         room: currentRoom || null,
+        platform: detectPlatformLabel(),
         updatedAt: Date.now()
       }).catch(() => {});
     }
@@ -459,7 +562,8 @@
       $("accountBadge").style.display = "inline-block";
       $("accountBadge").textContent = `USER:${username}`;
       $("logoutBtn").style.display = "inline-block";
-      await ensureBrowserNotifPermission();
+      await registerServiceWorkerIfPossible();
+      refreshNotifBanner();
       bindAccountListeners(username);
     }
 
@@ -476,6 +580,7 @@
     }
 
     $("signupBtn").onclick = async () => {
+      unlockAudio();
       const username = $("authUser").value.trim();
       const pass = $("authPass").value;
       if (!username || !pass) { $("authMsg").textContent = "enter username and password."; return; }
@@ -495,6 +600,7 @@
     };
 
     $("loginBtn").onclick = async () => {
+      unlockAudio();
       const username = $("authUser").value.trim();
       const pass = $("authPass").value;
       if (!username || !pass) { $("authMsg").textContent = "enter username and password."; return; }
@@ -518,6 +624,7 @@
       if (presenceTimer) clearInterval(presenceTimer);
       accountUser = null;
       returnToLobby("");
+      $("notifBanner").style.display = "none";
       $("appView").style.display = "none";
       $("authView").style.display = "block";
       $("accountBadge").style.display = "none";
