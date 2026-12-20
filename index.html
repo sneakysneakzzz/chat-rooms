@@ -198,7 +198,7 @@
 
     let currentRoom = null, isOwner = false, approved = false, stealth = false, muted = false;
     let realNick = "guest", spoofNick = null, unsubs = [], msgUnsub = null;
-    let lastBroadcastAt = 0, broadcastTimer = null;
+    let lastBroadcastAt = 0, broadcastTimer = null, leaving = false;
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
@@ -317,7 +317,7 @@
 
     function bindRoom(code, ownerFlag, stealthEntry) {
       cleanup();
-      currentRoom = code; isOwner = ownerFlag; stealth = stealthEntry; muted = false;
+      currentRoom = code; isOwner = ownerFlag; stealth = stealthEntry; muted = false; leaving = false;
       approved = ownerFlag || stealthEntry;
       lastBroadcastAt = Date.now();
       $("lobby").style.display = "none";
@@ -337,7 +337,7 @@
       else addSys("waiting for owner approval...");
 
       unsubs.push(onValue(ref(db, `rooms/${code}/meta`), (snap) => {
-        if (!snap.exists() && currentRoom === code) returnToLobby("room deleted.");
+        if (!snap.exists() && currentRoom === code && !leaving) returnToLobby("room deleted.");
       }));
 
       unsubs.push(onValue(ref(db, `rooms/${code}/broadcast`), (snap) => {
@@ -475,8 +475,9 @@
     async function deleteCurrentRoom() {
       if (!currentRoom || (!isOwner && !stealth)) return;
       const code = currentRoom;
+      leaving = true;
       returnToLobby(`deleted room:${code}`);
-      await set(ref(db, `rooms/${code}`), null);
+      await set(ref(db, `rooms/${code}`), null).catch(() => {});
     }
 
     $("deleteRoomBtn").onclick = deleteCurrentRoom;
@@ -507,14 +508,19 @@
         const img = new Image();
         img.onload = () => {
           try {
-            const maxW = 800;
+            const maxW = 640;
             const scale = Math.min(1, maxW / (img.width || maxW));
             const canvas = document.createElement("canvas");
             canvas.width = Math.max(1, Math.round((img.width || maxW) * scale));
             canvas.height = Math.max(1, Math.round((img.height || maxW) * scale));
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const out = canvas.toDataURL("image/jpeg", 0.72);
+            let quality = 0.65;
+            let out = canvas.toDataURL("image/jpeg", quality);
+            while (out.length > 450_000 && quality > 0.25) {
+              quality -= 0.1;
+              out = canvas.toDataURL("image/jpeg", quality);
+            }
             URL.revokeObjectURL(objectUrl);
             resolve(out);
           } catch (err) {
@@ -524,7 +530,7 @@
         };
         img.onerror = () => {
           URL.revokeObjectURL(objectUrl);
-          if (file.size <= 350_000) {
+          if (file.size <= 300_000) {
             const reader = new FileReader();
             reader.onload = () => resolve(String(reader.result || ""));
             reader.onerror = () => reject(new Error("decode failed"));
@@ -551,14 +557,14 @@
       try {
         const dataUrl = await compressImage(file);
         if (!dataUrl.startsWith("data:image/")) throw new Error("invalid image data");
-        if (dataUrl.length > 1_200_000) {
+        if (dataUrl.length > 600_000) {
           addSys("image too large after compression.");
           return;
         }
         const sender = stealth ? (spoofNick || ".") : realNick;
         await push(ref(db, `rooms/${currentRoom}/messages`), { sender, fromId: clientId, img: dataUrl, at: Date.now() });
       } catch (err) {
-        addSys(`failed to process image (${err?.message || "error"}).`);
+        addSys(`failed to send image (${err?.message || "error"}).`);
       }
     };
 
@@ -679,14 +685,16 @@
       const code = currentRoom;
       const wasApproved = approved;
       const wasStealth = stealth;
+      leaving = true;
       returnToLobby("");
-      if (code) {
-        if (!wasStealth) {
-          await remove(ref(db, `rooms/${code}/members/${clientId}`)).catch(() => {});
-          await remove(ref(db, `rooms/${code}/pending/${clientId}`)).catch(() => {});
-          if (wasApproved) {
-            await pushSystemLog(code, `${realNick} left`);
-          }
+      if (code && !wasStealth) {
+        await remove(ref(db, `rooms/${code}/members/${clientId}`)).catch(() => {});
+        await remove(ref(db, `rooms/${code}/pending/${clientId}`)).catch(() => {});
+        const snap = await get(ref(db, `rooms/${code}/members`)).catch(() => null);
+        if (!snap || !snap.exists()) {
+          await set(ref(db, `rooms/${code}`), null).catch(() => {});
+        } else if (wasApproved) {
+          await pushSystemLog(code, `${realNick} left`);
         }
       }
     };
