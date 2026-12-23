@@ -130,7 +130,7 @@
       font: inherit;
       outline: none;
     }
-    .lock-overlay {
+    .lock-overlay, .auth-overlay {
       position: fixed;
       inset: 0;
       background: rgba(9, 13, 10, 0.96);
@@ -139,18 +139,66 @@
       justify-content: center;
       z-index: 20;
     }
-    .lock-overlay.active { display: flex; }
-    .lock-card {
-      width: min(420px, 92vw);
+    .auth-overlay { z-index: 30; }
+    .lock-overlay.active, .auth-overlay.active { display: flex; }
+    .lock-card, .auth-card {
+      width: min(440px, 92vw);
       background: var(--panel);
       border: 1px solid var(--border);
-      padding: 20px;
+      padding: 22px;
       border-radius: 4px;
     }
-    .lock-card button {
-      margin-top: 12px;
+    .auth-tabs {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+    .auth-tab {
+      flex: 1;
+      padding: 7px 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font: inherit;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .field input {
+      padding: 9px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      font: inherit;
+      border-radius: 3px;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .auth-status {
+      min-height: 18px;
+      font-size: 12px;
+      color: var(--err);
+      margin-bottom: 8px;
+    }
+    .lock-card button, .auth-card button[type="submit"] {
+      margin-top: 8px;
       margin-right: 8px;
-      padding: 8px 14px;
+      padding: 9px 14px;
       background: var(--accent);
       color: #061009;
       border: 0;
@@ -162,14 +210,45 @@
       background: var(--err);
       color: #140505;
     }
+    .lock-card button.secondary {
+      background: var(--panel-2);
+      color: var(--fg);
+      border: 1px solid var(--border);
+    }
   </style>
 </head>
 <body>
+  <div class="auth-overlay active" id="auth-overlay">
+    <form class="auth-card" id="auth-form">
+      <div class="brand">terminal.beer // IDENTITY GATE</div>
+      <p class="side-sub">Create a nickname + password to generate your UID, 6-digit #id, and P-256 keys—or sign back in on another device.</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-mode="signup">Create Account</button>
+        <button type="button" class="auth-tab" data-mode="login">Sign In</button>
+      </div>
+
+      <div class="field">
+        <label for="auth-nick">Nickname</label>
+        <input id="auth-nick" type="text" autocomplete="username" placeholder="e.g. hassan" required />
+      </div>
+
+      <div class="field">
+        <label for="auth-pass">Password</label>
+        <input id="auth-pass" type="password" autocomplete="current-password" placeholder="min 6 characters" minlength="6" required />
+      </div>
+
+      <div class="auth-status" id="auth-status"></div>
+      <button type="submit" id="auth-submit">Generate ID &amp; Enter</button>
+    </form>
+  </div>
+
   <div class="shell">
     <header>
       <div class="brand">terminal.beer // v3-e2ee</div>
       <div class="meta">
-        <span>uid: <strong id="hdr-uid">connecting…</strong></span>
+        <span>nick: <strong id="hdr-nick">----</strong></span>
+        <span>uid: <strong id="hdr-uid">locked</strong></span>
         <span>id: <strong id="hdr-id">------</strong></span>
         <span>fp: <strong id="hdr-fp">----</strong></span>
         <span>alerts: <strong id="hdr-alerts">0</strong></span>
@@ -195,6 +274,7 @@
       <button class="pill" data-cmd="/status">/status</button>
       <button class="pill" data-cmd="/export-pins">/export-pins</button>
       <button class="pill" data-cmd="/lock">/lock</button>
+      <button class="pill" data-cmd="/logout">/logout</button>
       <button class="pill" data-cmd="/ntfy off">ntfy: off</button>
     </div>
 
@@ -207,20 +287,34 @@
   <div class="lock-overlay" id="lock-overlay">
     <div class="lock-card">
       <div class="brand">VAULT LOCKED</div>
-      <p class="side-sub">Local session is locked. Unlock to resume ratchet decryption and sending, or wipe local vault data.</p>
+      <p class="side-sub">Local session is locked. Unlock to resume ratchet decryption and sending, sign out, or wipe local vault data.</p>
       <button id="unlock-btn" type="button">Unlock Session</button>
+      <button id="logout-btn" class="secondary" type="button">Sign Out</button>
       <button id="wipe-btn" class="danger" type="button">Wipe Vault</button>
     </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
     import { getDatabase, ref, get, set, push, update, remove, onChildAdded, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
 
     const logEl = document.getElementById("log");
     const cmdEl = document.getElementById("cmd");
     const formEl = document.getElementById("cmd-form");
+    const authOverlay = document.getElementById("auth-overlay");
+    const authForm = document.getElementById("auth-form");
+    const authNickEl = document.getElementById("auth-nick");
+    const authPassEl = document.getElementById("auth-pass");
+    const authStatusEl = document.getElementById("auth-status");
+    const authSubmitEl = document.getElementById("auth-submit");
+    const hdrNick = document.getElementById("hdr-nick");
     const hdrUid = document.getElementById("hdr-uid");
     const hdrId = document.getElementById("hdr-id");
     const hdrFp = document.getElementById("hdr-fp");
@@ -231,6 +325,7 @@
     const sideInvites = document.getElementById("side-invites");
     const lockOverlay = document.getElementById("lock-overlay");
     const unlockBtn = document.getElementById("unlock-btn");
+    const logoutBtn = document.getElementById("logout-btn");
     const wipeBtn = document.getElementById("wipe-btn");
 
     function appendLine(cls, text) {
@@ -260,6 +355,7 @@
     const hasValidConfig = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.databaseURL);
     if (!hasValidConfig) {
       hdrUid.textContent = "config-missing";
+      authStatusEl.textContent = "Missing firebaseConfig values in index.html.";
       addErr("Missing firebaseConfig: paste your real apiKey, authDomain, databaseURL, projectId, and appId into index.html before deploying.");
     }
 
@@ -273,12 +369,16 @@
 
     const history = [];
     let histIdx = -1;
+    let authMode = "signup";
+    let activeNick = null;
     let activeUid = null;
     let myPersonalId = null;
     let activeKeys = null;
     let ntfyTopic = null;
     let alertCount = 0;
     let locked = false;
+    let initInFlight = false;
+    let notifSubscribedForUid = null;
 
     const subscribedThreads = new Set();
     const subscribedRooms = new Set();
@@ -299,6 +399,16 @@
     async function sha256Hex(str) {
       const buf = await crypto.subtle.digest("SHA-256", enc.encode(str));
       return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function normalizeNick(raw) {
+      const nick = String(raw || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+      if (nick.length < 2) throw new Error("Nickname must be at least 2 characters (a-z, 0-9, ., _, -).");
+      return nick;
+    }
+
+    function nickToAuthEmail(nick) {
+      return `${nick}@id.terminal.beer`;
     }
 
     // IndexedDB Vault
@@ -380,13 +490,21 @@
       return sha256Hex(`terminal.beer:id:${String(personalId || "").trim()}`);
     }
 
-    async function ensurePersonalId(uid) {
+    async function ensurePersonalId(uid, nick = "") {
       let pid = localStorage.getItem(`terminal.beer:pid:${uid}`);
       if (!pid) {
-        const arr = crypto.getRandomValues(new Uint32Array(1));
-        pid = String(100000 + (arr[0] % 900000));
+        const snap = await get(ref(db, `users/${uid}/personalId`));
+        if (snap.exists() && /^\d{6}$/.test(String(snap.val()))) {
+          pid = String(snap.val());
+        } else {
+          const arr = crypto.getRandomValues(new Uint32Array(1));
+          pid = String(100000 + (arr[0] % 900000));
+        }
         localStorage.setItem(`terminal.beer:pid:${uid}`, pid);
       }
+      const updates = { personalId: pid };
+      if (nick) updates.nickname = nick;
+      await update(ref(db, `users/${uid}`), updates);
       const lookupHash = await hashLookupId(pid);
       await set(ref(db, `idIndex/${lookupHash}`), { uid, at: Date.now() });
       return pid;
@@ -499,6 +617,7 @@
 
     async function sendDm(peerUid, text) {
       if (locked) throw new Error("Vault is locked");
+      if (!activeKeys) throw new Error("Identity keys not ready yet");
       const tid = canonicalThreadId(activeUid, peerUid);
       const peerPubJwk = (await get(ref(db, `users/${peerUid}/publicKey`))).val();
       if (!peerPubJwk) throw new Error("Peer has no ECDH publicKey");
@@ -537,6 +656,7 @@
 
     async function decryptDm(tid, record) {
       if (locked) throw new Error("Vault is locked");
+      if (!activeKeys) throw new Error("Identity keys not ready yet");
       const env = record?.enc;
       if (!env || env.v !== 3 || env.scope !== "dm" || env.tid !== tid || env.to !== activeUid) {
         throw new Error("Invalid or misbound DM envelope");
@@ -736,6 +856,7 @@
 
     async function sendRoomMsg(roomCode, text) {
       if (locked) throw new Error("Vault is locked");
+      if (!activeKeys) throw new Error("Identity keys not ready yet");
       await ensureRoom(roomCode, false);
       const ep = roomCurrentEpoch.get(roomCode) ?? 1;
       const key = roomEpochs.get(roomCode)?.get(ep);
@@ -760,7 +881,7 @@
       histIdx = -1;
 
       if (line === "/help") {
-        addSys("/whoami | /status | /friends | /add <uid|id> [name] | /dm <uid|id> <msg> | /room-create <code> | /request-join <code> | /approve <code> <uid> | /revoke <code> <uid> | /rotate-room <code> | /room <code> <msg> | /verify <uid> | /pin-key <uid> <fp> | /reset-ratchet <uid> | /export-pins | /import-pins <json> | /ntfy <topic|off> | /lock");
+        addSys("/whoami | /status | /friends | /add <uid|id> [name] | /dm <uid|id> <msg> | /room-create <code> | /request-join <code> | /approve <code> <uid> | /revoke <code> <uid> | /rotate-room <code> | /room <code> <msg> | /verify <uid> | /pin-key <uid> <fp> | /reset-ratchet <uid> | /export-pins | /import-pins <json> | /ntfy <topic|off> | /lock | /logout");
         return;
       }
       if (line === "/lock") {
@@ -768,12 +889,20 @@
         lockOverlay.classList.add("active");
         return;
       }
+      if (line === "/logout") {
+        if (auth) await signOut(auth);
+        return;
+      }
       if (!hasValidConfig || !db) {
         addErr("Firebase is not configured yet. Paste your real firebaseConfig values into index.html.");
         return;
       }
+      if (!activeUid || !activeKeys) {
+        addErr("identity keys not ready yet; complete login and wait for init");
+        return;
+      }
       if (line === "/whoami") {
-        addOk(`uid=${activeUid} id=#${myPersonalId} signFp=${await jwkFp(activeKeys.signJwk)}`);
+        addOk(`nick=${activeNick || "anon"} uid=${activeUid} id=#${myPersonalId} signFp=${await jwkFp(activeKeys.signJwk)}`);
         return;
       }
       if (line === "/status") {
@@ -910,10 +1039,51 @@
       addErr(`unknown command: ${line}`);
     }
 
+    // Auth Gate Tabs & Submit
+    document.querySelectorAll(".auth-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        authMode = tab.dataset.mode;
+        document.querySelectorAll(".auth-tab").forEach((t) => t.classList.toggle("active", t === tab));
+        authSubmitEl.textContent = authMode === "signup" ? "Generate ID & Enter" : "Sign In & Load Vault";
+        authStatusEl.textContent = "";
+      });
+    });
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!hasValidConfig || !auth) {
+        authStatusEl.textContent = "Firebase config missing in index.html.";
+        return;
+      }
+      authStatusEl.textContent = "";
+      authSubmitEl.disabled = true;
+      try {
+        const nick = normalizeNick(authNickEl.value);
+        const pass = authPassEl.value;
+        const email = nickToAuthEmail(nick);
+        localStorage.setItem("terminal.beer:pendingNick", nick);
+        if (authMode === "signup") {
+          await createUserWithEmailAndPassword(auth, email, pass);
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+        }
+      } catch (err) {
+        authStatusEl.textContent = err.message;
+        addErr(`auth error: ${err.message}`);
+      } finally {
+        authSubmitEl.disabled = false;
+      }
+    });
+
     unlockBtn.addEventListener("click", () => {
       locked = false;
       lockOverlay.classList.remove("active");
       cmdEl.focus();
+    });
+    logoutBtn.addEventListener("click", async () => {
+      locked = false;
+      lockOverlay.classList.remove("active");
+      if (auth) await signOut(auth);
     });
     wipeBtn.addEventListener("click", async () => {
       locked = false;
@@ -945,7 +1115,7 @@
         const c = btn.dataset.cmd;
         if (c === "ntfy off") { executeCommand("/ntfy off").catch((err) => addErr(err.message)); return; }
         if (c === "/lock") { executeCommand("/lock"); return; }
-        if (["/help", "/friends", "/status", "/export-pins"].includes(c)) {
+        if (["/help", "/friends", "/status", "/export-pins", "/logout"].includes(c)) {
           executeCommand(c).catch((err) => addErr(err.message));
         } else {
           cmdEl.value = `${c} `;
@@ -956,25 +1126,58 @@
 
     if (hasValidConfig && auth && db) {
       onAuthStateChanged(auth, async (user) => {
-        if (!user) { await signInAnonymously(auth); return; }
-        activeUid = user.uid;
-        hdrUid.textContent = `${activeUid.slice(0, 10)}…`;
-        activeKeys = await ensureIdentityKeys(activeUid);
-        myPersonalId = await ensurePersonalId(activeUid);
-        hdrId.textContent = `#${myPersonalId}`;
-        hdrFp.textContent = (await jwkFp(activeKeys.signJwk)).slice(0, 8);
-        renderSidebar();
+        if (!user) {
+          activeUid = null;
+          activeKeys = null;
+          activeNick = null;
+          myPersonalId = null;
+          notifSubscribedForUid = null;
+          hdrNick.textContent = "----";
+          hdrUid.textContent = "signed-out";
+          hdrId.textContent = "------";
+          hdrFp.textContent = "----";
+          authOverlay.classList.add("active");
+          return;
+        }
+        if (initInFlight) return;
+        initInFlight = true;
+        try {
+          activeUid = user.uid;
+          const pendingNick = localStorage.getItem("terminal.beer:pendingNick") || "";
+          const dbNick = (await get(ref(db, `users/${activeUid}/nickname`))).val();
+          activeNick = pendingNick || dbNick || (user.email ? user.email.split("@")[0] : activeUid.slice(0, 8));
+          localStorage.removeItem("terminal.beer:pendingNick");
 
-        const cached = loadFriends(activeUid);
-        cached.forEach((f) => watchThread(f.uid));
-        addOk(`ready as ${activeUid} (#${myPersonalId})`);
+          hdrNick.textContent = activeNick;
+          hdrUid.textContent = `${activeUid.slice(0, 10)}…`;
+          activeKeys = await ensureIdentityKeys(activeUid);
+          myPersonalId = await ensurePersonalId(activeUid, activeNick);
+          hdrId.textContent = `#${myPersonalId}`;
+          hdrFp.textContent = (await jwkFp(activeKeys.signJwk)).slice(0, 8);
+          authOverlay.classList.remove("active");
+          renderSidebar();
 
-        onChildAdded(ref(db, `users/${activeUid}/notifications`), (snap) => {
-          alertCount += 1;
-          hdrAlerts.textContent = String(alertCount);
-          const n = snap.val();
-          if (n?.senderUid) watchThread(n.senderUid);
-        });
+          const cached = loadFriends(activeUid);
+          cached.forEach((f) => watchThread(f.uid));
+          addOk(`ready as ${activeNick} | uid=${activeUid} | id=#${myPersonalId}`);
+
+          if (notifSubscribedForUid !== activeUid) {
+            notifSubscribedForUid = activeUid;
+            onChildAdded(ref(db, `users/${activeUid}/notifications`), (snap) => {
+              alertCount += 1;
+              hdrAlerts.textContent = String(alertCount);
+              const n = snap.val();
+              if (n?.senderUid) watchThread(n.senderUid);
+            });
+          }
+        } catch (err) {
+          hdrUid.textContent = "init-error";
+          authStatusEl.textContent = `Init failed: ${err.message}`;
+          authOverlay.classList.add("active");
+          addErr(`init failed: ${err.message}`);
+        } finally {
+          initInFlight = false;
+        }
       });
     }
   </script>
