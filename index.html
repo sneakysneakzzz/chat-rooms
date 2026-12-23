@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -7,15 +7,15 @@
   <title>terminal.beer</title>
   <style>
     :root {
-      --bg: #090d0a;
-      --panel: #0f1611;
-      --panel-2: #141d17;
-      --fg: #d9f7df;
-      --muted: #6c9176;
-      --accent: #4ef28c;
-      --warn: #f4c95d;
-      --err: #ff6b6b;
-      --border: #1d3324;
+      --bg: #0b0f0c;
+      --panel: #121814;
+      --panel-2: #17201a;
+      --fg: #d9f5e0;
+      --muted: #7ea38a;
+      --accent: #39e58c;
+      --warn: #f0b84b;
+      --err: #ff5c77;
+      --border: #233329;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -23,325 +23,254 @@
       height: 100%;
       background: var(--bg);
       color: var(--fg);
-      font: 13.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-    .shell {
+    #gate {
+      position: fixed;
+      inset: 0;
       display: grid;
-      grid-template-rows: auto auto 1fr auto auto;
-      height: 100%;
-      max-width: 1280px;
-      margin: 0 auto;
-      border-left: 1px solid var(--border);
-      border-right: 1px solid var(--border);
+      place-items: center;
+      background: rgba(11, 15, 12, 0.96);
+      padding: 16px;
+      z-index: 50;
     }
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 14px;
+    #gate.hidden { display: none; }
+    .card {
+      width: 100%;
+      max-width: 440px;
       background: var(--panel);
-      border-bottom: 1px solid var(--border);
-    }
-    .brand { color: var(--accent); font-weight: 700; letter-spacing: 0.04em; }
-    .meta { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 12px; }
-    .meta strong { color: var(--fg); font-weight: 600; }
-    .action-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      padding: 8px 14px;
-      background: var(--panel-2);
-      border-bottom: 1px solid var(--border);
-      font-size: 12px;
-    }
-    .action-toolbar input {
-      padding: 5px 8px;
-      background: var(--bg);
       border: 1px solid var(--border);
-      color: var(--fg);
-      font: inherit;
-      border-radius: 3px;
-      outline: none;
+      border-radius: 8px;
+      padding: 22px;
     }
-    .action-toolbar input:focus { border-color: var(--accent); }
-    .friend-search { flex: 1 1 220px; min-width: 160px; }
-    .room-input { width: 135px; }
-    .btn {
-      padding: 5px 10px;
+    .brand-title { font-size: 18px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+    .brand-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab {
+      flex: 1;
+      padding: 8px;
       border: 1px solid var(--border);
-      border-radius: 3px;
-      background: var(--panel);
-      color: var(--fg);
-      font: inherit;
+      background: transparent;
+      color: var(--muted);
       cursor: pointer;
-      white-space: nowrap;
+      border-radius: 4px;
+      font: inherit;
     }
-    .btn:hover { border-color: var(--accent); color: var(--accent); }
-    .btn.primary {
+    .tab.active {
+      color: var(--bg);
       background: var(--accent);
-      color: #061009;
       border-color: var(--accent);
       font-weight: 700;
     }
-    .workspace {
-      display: grid;
-      grid-template-columns: 1fr 290px;
-      min-height: 0;
-    }
-    @media (max-width: 880px) {
-      .workspace { grid-template-columns: 1fr; }
-      aside { display: none; }
-    }
-    #log {
-      margin: 0;
-      padding: 14px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    aside {
-      background: var(--panel);
-      border-left: 1px solid var(--border);
-      padding: 12px;
-      overflow-y: auto;
-      font-size: 12px;
-    }
-    aside h3 {
-      margin: 12px 0 6px;
-      font-size: 11px;
-      text-transform: uppercase;
-      color: var(--accent);
-      letter-spacing: 0.08em;
-    }
-    aside h3:first-child { margin-top: 0; }
-    .side-list { display: flex; flex-direction: column; gap: 6px; }
-    .side-item {
-      padding: 6px 8px;
-      background: var(--panel-2);
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 10px; }
+    input {
+      width: 100%;
+      margin-top: 4px;
+      padding: 10px;
+      border-radius: 4px;
       border: 1px solid var(--border);
-      border-radius: 3px;
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+    }
+    #submit-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 11px;
+      border: 0;
+      border-radius: 4px;
+      background: var(--accent);
+      color: var(--bg);
+      font: inherit;
+      font-weight: 700;
       cursor: pointer;
     }
-    .side-item:hover { border-color: var(--accent); }
-    .side-row {
+    #submit-btn:disabled { opacity: 0.55; cursor: wait; }
+    #status { min-height: 20px; margin-top: 10px; font-size: 12px; color: var(--err); }
+    #app {
+      display: grid;
+      grid-template-rows: 48px 1fr 56px;
+      grid-template-columns: 240px 1fr;
+      height: 100vh;
+    }
+    header.topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .dot.off { background: var(--muted); }
+    aside.sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .nav-item {
+      width: 100%;
+      text-align: left;
+      padding: 7px 9px;
+      margin-bottom: 4px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--fg);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .nav-item.active { background: var(--panel-2); border-color: var(--accent); color: var(--accent); }
+    .peer-row {
+      font-size: 12px;
+      padding: 4px 2px;
+      color: var(--muted);
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 6px;
-      padding: 6px 8px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 3px;
     }
-    .side-sub { color: var(--muted); font-size: 11px; }
-    .mini-btn {
-      padding: 3px 7px;
-      background: var(--accent);
-      color: #061009;
-      border: 0;
-      border-radius: 2px;
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .line-sys { color: var(--muted); }
-    .line-ok { color: var(--accent); }
-    .line-warn { color: var(--warn); }
-    .line-err { color: var(--err); }
-    .line-dm { color: var(--fg); }
-    .bar {
+    .peer-row.online { color: var(--fg); }
+    main.feed {
+      padding: 14px;
+      overflow-y: auto;
       display: flex;
+      flex-direction: column;
       gap: 8px;
-      padding: 8px 14px;
+    }
+    .msg {
       background: var(--panel);
-      border-top: 1px solid var(--border);
-      font-size: 12px;
-      overflow-x: auto;
-    }
-    .pill {
-      padding: 3px 9px;
       border: 1px solid var(--border);
-      border-radius: 3px;
-      background: transparent;
-      color: var(--fg);
-      font: inherit;
-      cursor: pointer;
-      white-space: nowrap;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
-    .pill:hover { border-color: var(--accent); color: var(--accent); }
-    .prompt {
+    .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .msg-sys { border-style: dashed; color: var(--muted); }
+    .msg-warn { border-color: var(--warn); color: var(--warn); }
+    .msg-err { border-color: var(--err); color: var(--err); }
+    footer.cmdbar {
+      grid-column: 1 / -1;
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 14px;
+      padding: 8px 12px;
       background: var(--panel);
       border-top: 1px solid var(--border);
     }
-    .ps1 { color: var(--accent); user-select: none; }
-    #cmd {
+    .prompt { color: var(--accent); font-weight: 700; white-space: nowrap; }
+    #cmd-input {
       flex: 1;
-      background: transparent;
-      border: 0;
-      color: var(--fg);
-      font: inherit;
-      outline: none;
-    }
-    .lock-overlay, .auth-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(9, 13, 10, 0.96);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 20;
-    }
-    .auth-overlay { z-index: 30; }
-    .lock-overlay.active, .auth-overlay.active { display: flex; }
-    .lock-card, .auth-card {
-      width: min(440px, 92vw);
-      background: var(--panel);
-      border: 1px solid var(--border);
-      padding: 22px;
+      margin: 0;
+      padding: 9px 12px;
       border-radius: 4px;
-    }
-    .auth-tabs { display: flex; gap: 8px; margin: 12px 0 14px; }
-    .auth-tab {
-      flex: 1;
-      padding: 7px 10px;
-      background: var(--panel-2);
       border: 1px solid var(--border);
-      color: var(--muted);
-      font: inherit;
-      cursor: pointer;
-    }
-    .auth-tab.active { border-color: var(--accent); color: var(--accent); font-weight: 700; }
-    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
-    .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .field input {
-      padding: 9px 10px;
       background: var(--bg);
-      border: 1px solid var(--border);
       color: var(--fg);
       font: inherit;
-      border-radius: 3px;
-      outline: none;
     }
-    .field input:focus { border-color: var(--accent); }
-    .auth-status { min-height: 18px; font-size: 12px; color: var(--err); margin-bottom: 8px; }
-    .lock-card button, .auth-card button[type="submit"] {
-      margin-top: 8px;
-      margin-right: 8px;
-      padding: 9px 14px;
-      background: var(--accent);
-      color: #061009;
-      border: 0;
+    .btn-sm {
+      padding: 6px 10px;
+      background: var(--panel-2);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
       font: inherit;
-      font-weight: 700;
+      font-size: 12px;
       cursor: pointer;
     }
-    .lock-card button.danger { background: var(--err); color: #140505; }
-    .lock-card button.secondary { background: var(--panel-2); color: var(--fg); border: 1px solid var(--border); }
+    @media (max-width: 720px) {
+      #app { grid-template-columns: 1fr; grid-template-rows: 48px auto 1fr 56px; }
+      aside.sidebar { border-right: 0; border-bottom: 1px solid var(--border); max-height: 150px; }
+    }
   </style>
 </head>
 <body>
-  <div class="auth-overlay active" id="auth-overlay">
-    <form class="auth-card" id="auth-form">
-      <div class="brand">terminal.beer // IDENTITY GATE</div>
-      <p class="side-sub">Create a nickname + password to generate your UID, 6-digit #id, and P-256 keys—or sign back in on another device.</p>
-
-      <div class="auth-tabs">
-        <button type="button" class="auth-tab active" data-mode="signup">Create Account</button>
-        <button type="button" class="auth-tab" data-mode="login">Sign In</button>
+  <div id="gate">
+    <form class="card" id="auth-form">
+      <div class="brand-title">terminal.beer</div>
+      <div class="brand-sub">Serverless E2EE command-bar chat · PBKDF2 + AES-GCM vault</div>
+      <div class="tabs">
+        <button type="button" class="tab active" id="tab-create" data-mode="create">Create Account</button>
+        <button type="button" class="tab" id="tab-signin" data-mode="signin">Sign In</button>
       </div>
-
-      <div class="field">
-        <label for="auth-nick">Nickname</label>
-        <input id="auth-nick" type="text" autocomplete="username" placeholder="e.g. hassan" required />
-      </div>
-
-      <div class="field">
-        <label for="auth-pass">Password</label>
-        <input id="auth-pass" type="password" autocomplete="current-password" placeholder="min 6 characters" minlength="6" required />
-      </div>
-
-      <div class="auth-status" id="auth-status"></div>
-      <button type="submit" id="auth-submit">Generate ID &amp; Enter</button>
+      <label for="nick">Nickname (@id.terminal.beer)</label>
+      <input id="nick" name="nick" required minlength="2" maxlength="32" pattern="[A-Za-z0-9._-]+" autocomplete="username" />
+      <label for="password">Vault Password</label>
+      <input id="password" name="password" type="password" required minlength="6" autocomplete="current-password" />
+      <button type="submit" id="submit-btn">Create &amp; Encrypt Vault</button>
+      <div id="status" role="status" aria-live="polite"></div>
     </form>
   </div>
 
-  <div class="shell">
-    <header>
-      <div class="brand">terminal.beer // v3-e2ee</div>
-      <div class="meta">
-        <span>nick: <strong id="hdr-nick">----</strong></span>
-        <span>uid: <strong id="hdr-uid">locked</strong></span>
-        <span>id: <strong id="hdr-id">------</strong></span>
-        <span>fp: <strong id="hdr-fp">----</strong></span>
-        <span>alerts: <strong id="hdr-alerts">0</strong></span>
-        <span>relay: <strong id="hdr-relay">rtdb-only</strong></span>
+  <div id="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="dot" id="conn-dot"></span>
+        <strong>terminal.beer</strong>
+        <span id="identity">locked</span>
+      </div>
+      <div class="topbar-right">
+        <button class="btn-sm" id="notify-btn" type="button">Enable Alerts</button>
+        <button class="btn-sm" id="keys-btn" type="button">Keys</button>
+        <button class="btn-sm" id="signout-btn" type="button">Sign Out</button>
       </div>
     </header>
 
-    <div class="action-toolbar">
-      <input id="friend-search" class="friend-search" type="text" autocomplete="off" placeholder="Search / add friend by #id, nickname, or UID…" />
-      <input id="friend-label" class="room-input" type="text" autocomplete="off" placeholder="label (opt)" />
-      <button class="btn primary" id="add-friend-btn" type="button">Add Friend</button>
+    <aside class="sidebar">
+      <div>
+        <div class="section-title">Channels</div>
+        <div id="room-list"></div>
+      </div>
+      <div>
+        <div class="section-title">Direct Messages</div>
+        <div id="dm-list"></div>
+      </div>
+      <div>
+        <div class="section-title">Online Peers</div>
+        <div id="peer-list"></div>
+      </div>
+    </aside>
 
-      <input id="room-code-input" class="room-input" type="text" autocomplete="off" placeholder="room code" />
-      <button class="btn" id="create-room-btn" type="button">Create Room</button>
-      <button class="btn" id="join-room-btn" type="button">Join Room</button>
-      <button class="btn" id="notify-perm-btn" type="button">Notify: Auto</button>
-    </div>
+    <main class="feed" id="feed"></main>
 
-    <div class="workspace">
-      <pre id="log" aria-live="polite"></pre>
-      <aside>
-        <h3>Peers &amp; Pins</h3>
-        <div class="side-list" id="side-peers"></div>
-        <h3>Rooms</h3>
-        <div class="side-list" id="side-rooms"></div>
-        <h3>Pending Invites</h3>
-        <div class="side-list" id="side-invites"></div>
-      </aside>
-    </div>
-
-    <div class="bar">
-      <button class="pill" data-cmd="/help">/help</button>
-      <button class="pill" data-cmd="/friends">/friends</button>
-      <button class="pill" data-cmd="/status">/status</button>
-      <button class="pill" data-cmd="/export-pins">/export-pins</button>
-      <button class="pill" data-cmd="/lock">/lock</button>
-      <button class="pill" data-cmd="/logout">/logout</button>
-      <button class="pill" data-cmd="/ntfy off">ntfy: off</button>
-    </div>
-
-    <form class="prompt" id="cmd-form">
-      <span class="ps1">&gt;</span>
-      <input id="cmd" autocomplete="off" spellcheck="false" placeholder="Type /help or /dm &lt;uid|id&gt; &lt;msg&gt;" />
-    </form>
-  </div>
-
-  <div class="lock-overlay" id="lock-overlay">
-    <div class="lock-card">
-      <div class="brand">VAULT LOCKED</div>
-      <p class="side-sub">Local session is locked. Unlock to resume ratchet decryption and sending, sign out, or wipe local vault data.</p>
-      <button id="unlock-btn" type="button">Unlock Session</button>
-      <button id="logout-btn" class="secondary" type="button">Sign Out</button>
-      <button id="wipe-btn" class="danger" type="button">Wipe Vault</button>
-    </div>
+    <footer class="cmdbar">
+      <span class="prompt" id="prompt-target">#lobby &gt;</span>
+      <input id="cmd-input" type="text" placeholder="Type message or /join room, /dm nick, /add nick, /whoami, /keys, /ntfy, /clear, /help" autocomplete="off" />
+      <button class="btn-sm" id="send-btn" type="button">Send</button>
+    </footer>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import {
       getAuth,
-      onAuthStateChanged,
       createUserWithEmailAndPassword,
       signInWithEmailAndPassword,
-      signOut
+      signOut,
+      onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
     import {
       getDatabase,
@@ -349,55 +278,10 @@
       get,
       set,
       push,
-      update,
-      remove,
-      onChildAdded,
+      onValue,
       onDisconnect,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
-
-    const logEl = document.getElementById("log");
-    const cmdEl = document.getElementById("cmd");
-    const formEl = document.getElementById("cmd-form");
-    const friendSearchEl = document.getElementById("friend-search");
-    const friendLabelEl = document.getElementById("friend-label");
-    const addFriendBtn = document.getElementById("add-friend-btn");
-    const roomCodeInputEl = document.getElementById("room-code-input");
-    const createRoomBtn = document.getElementById("create-room-btn");
-    const joinRoomBtn = document.getElementById("join-room-btn");
-    const notifyPermBtn = document.getElementById("notify-perm-btn");
-    const authOverlay = document.getElementById("auth-overlay");
-    const authForm = document.getElementById("auth-form");
-    const authNickEl = document.getElementById("auth-nick");
-    const authPassEl = document.getElementById("auth-pass");
-    const authStatusEl = document.getElementById("auth-status");
-    const authSubmitEl = document.getElementById("auth-submit");
-    const hdrNick = document.getElementById("hdr-nick");
-    const hdrUid = document.getElementById("hdr-uid");
-    const hdrId = document.getElementById("hdr-id");
-    const hdrFp = document.getElementById("hdr-fp");
-    const hdrAlerts = document.getElementById("hdr-alerts");
-    const hdrRelay = document.getElementById("hdr-relay");
-    const sidePeers = document.getElementById("side-peers");
-    const sideRooms = document.getElementById("side-rooms");
-    const sideInvites = document.getElementById("side-invites");
-    const lockOverlay = document.getElementById("lock-overlay");
-    const unlockBtn = document.getElementById("unlock-btn");
-    const logoutBtn = document.getElementById("logout-btn");
-    const wipeBtn = document.getElementById("wipe-btn");
-
-    function appendLine(cls, text) {
-      const span = document.createElement("span");
-      span.className = cls;
-      span.textContent = `[${new Date().toISOString().slice(11, 19)}] ${text}\n`;
-      logEl.appendChild(span);
-      logEl.scrollTop = logEl.scrollHeight;
-    }
-    const addSys = (t) => appendLine("line-sys", t);
-    const addOk = (t) => appendLine("line-ok", t);
-    const addWarn = (t) => appendLine("line-warn", t);
-    const addErr = (t) => appendLine("line-err", t);
-    const addDm = (t) => appendLine("line-dm", t);
 
     const firebaseConfig = {
       apiKey: "AIzaSyCh4eulvX7UPppV6NN-VeDS6ufKIz-YtpM",
@@ -406,1056 +290,569 @@
       projectId: "chatrooms-8ffff",
       storageBucket: "chatrooms-8ffff.firebasestorage.app",
       messagingSenderId: "359862977288",
-      appId: "1:359862977288:web:b375d4a68bf6e57f5fa2bd",
-      measurementId: "G-PBW55K7BM1"
+      appId: "1:359862977288:web:b375d4a68bf6e57f5fa2bd"
     };
 
-    const hasValidConfig = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.databaseURL);
-    if (!hasValidConfig) {
-      hdrUid.textContent = "config-missing";
-      authStatusEl.textContent = "Missing firebaseConfig values in index.html.";
-      addErr("Missing firebaseConfig: paste your real apiKey, authDomain, databaseURL, projectId, and appId into index.html before deploying.");
-    }
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
 
-    const app = hasValidConfig ? initializeApp(firebaseConfig) : null;
-    const auth = app ? getAuth(app) : null;
-    const db = app ? getDatabase(app) : null;
-
-    const MAX_SKIP = 32;
+    const PBKDF2_ITERATIONS = 120000;
     const enc = new TextEncoder();
     const dec = new TextDecoder();
 
-    const history = [];
-    let histIdx = -1;
-    let authMode = "signup";
-    let activeNick = null;
-    let activeUid = null;
-    let myPersonalId = null;
-    let activeKeys = null;
-    let ntfyTopic = null;
-    let alertCount = 0;
-    let locked = false;
-    let initInFlight = false;
-    let notifSubscribedForUid = null;
+    const gate = document.getElementById("gate");
+    const form = document.getElementById("auth-form");
+    const tabCreate = document.getElementById("tab-create");
+    const tabSignin = document.getElementById("tab-signin");
+    const nickInput = document.getElementById("nick");
+    const passInput = document.getElementById("password");
+    const submitBtn = document.getElementById("submit-btn");
+    const statusEl = document.getElementById("status");
+    const identityEl = document.getElementById("identity");
+    const connDot = document.getElementById("conn-dot");
+    const feedEl = document.getElementById("feed");
+    const roomListEl = document.getElementById("room-list");
+    const dmListEl = document.getElementById("dm-list");
+    const peerListEl = document.getElementById("peer-list");
+    const promptTargetEl = document.getElementById("prompt-target");
+    const cmdInput = document.getElementById("cmd-input");
+    const sendBtn = document.getElementById("send-btn");
+    const notifyBtn = document.getElementById("notify-btn");
+    const keysBtn = document.getElementById("keys-btn");
+    const signoutBtn = document.getElementById("signout-btn");
 
-    const subscribedThreads = new Set();
-    const subscribedRooms = new Set();
-    const pendingInvites = new Map();
-    const roomEpochs = new Map(); // roomCode -> Map(epoch -> CryptoKey)
-    const roomCurrentEpoch = new Map(); // roomCode -> number
+    let mode = "create";
+    let busy = false;
+    let session = null;
+    let currentChannel = { type: "room", id: "lobby", label: "#lobby" };
+    let rooms = ["lobby"];
+    let friends = {};
+    let usersCache = {};
+    let presenceCache = {};
+    let unsubs = [];
+    let channelUnsub = null;
+    let ntfyController = null;
+    let cmdHistory = [];
+    let cmdIdx = -1;
 
-    function bytesToB64(bytes) {
-      let out = "";
-      const chunk = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunk) {
-        out += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    const toB64 = (buf) => {
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    };
+    const fromB64 = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const normalizeNick = (n) => n.trim().toLowerCase();
+    const nickToEmail = (n) => `${normalizeNick(n)}@id.terminal.beer`;
+    const dmIdFor = (a, b) => [a, b].sort().join("_");
+    const nextTick = () => new Promise((r) => setTimeout(r, 0));
+
+    function appendMsg(text, meta = "", kind = "") {
+      const div = document.createElement("div");
+      div.className = `msg ${kind ? "msg-" + kind : ""}`.trim();
+      if (meta) {
+        const m = document.createElement("div");
+        m.className = "msg-meta";
+        m.textContent = meta;
+        div.appendChild(m);
       }
-      return btoa(out);
-    }
-    const b64ToBytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-
-    async function sha256Hex(str) {
-      const buf = await crypto.subtle.digest("SHA-256", enc.encode(str));
-      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const body = document.createElement("div");
+      body.textContent = text;
+      div.appendChild(body);
+      feedEl.appendChild(div);
+      feedEl.scrollTop = feedEl.scrollHeight;
     }
 
-    function normalizeNick(raw) {
-      const nick = String(raw || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
-      if (nick.length < 2) throw new Error("Nickname must be at least 2 characters (a-z, 0-9, ., _, -).");
-      return nick;
+    function setMode(nextMode) {
+      mode = nextMode;
+      tabCreate.classList.toggle("active", mode === "create");
+      tabSignin.classList.toggle("active", mode === "signin");
+      submitBtn.textContent = mode === "create" ? "Create & Encrypt Vault" : "Sign In & Load Vault";
+      statusEl.textContent = "";
     }
 
-    function nickToAuthEmail(nick) {
-      return `${nick}@id.terminal.beer`;
+    function setBusy(state, label) {
+      busy = state;
+      submitBtn.disabled = state;
+      nickInput.disabled = state;
+      passInput.disabled = state;
+      if (label) submitBtn.textContent = label;
+      else setMode(mode);
     }
 
-    function updateNotifyButton() {
-      if (!("Notification" in window)) {
-        notifyPermBtn.textContent = "Notify: N/A";
-        return;
-      }
-      notifyPermBtn.textContent = `Notify: ${Notification.permission}`;
-    }
+    tabCreate.addEventListener("click", () => setMode("create"));
+    tabSignin.addEventListener("click", () => setMode("signin"));
 
-    async function requestDesktopNotifications() {
-      if (!("Notification" in window)) return addWarn("Desktop notifications unsupported in this browser.");
-      if (Notification.permission === "default") {
-        await Notification.requestPermission();
-      }
-      updateNotifyButton();
-      addSys(`desktop notification permission: ${Notification.permission}`);
-    }
-
-    function triggerDesktopAlert(title, body) {
-      if (!("Notification" in window) || Notification.permission !== "granted") return;
-      try {
-        new Notification(title, { body });
-      } catch {
-        // ignore blocked notification constructor
-      }
-    }
-
-    // IndexedDB Vault
-    function openVault() {
-      return new Promise((res, rej) => {
-        const req = indexedDB.open("terminal.beer.vault", 1);
-        req.onupgradeneeded = () => req.result.createObjectStore("kv");
-        req.onsuccess = () => res(req.result);
-        req.onerror = () => rej(req.error);
-      });
-    }
-    async function idbGet(k) {
-      const idb = await openVault();
-      return new Promise((res, rej) => {
-        const r = idb.transaction("kv", "readonly").objectStore("kv").get(k);
-        r.onsuccess = () => res(r.result);
-        r.onerror = () => rej(r.error);
-      });
-    }
-    async function idbSet(k, v) {
-      const idb = await openVault();
-      return new Promise((res, rej) => {
-        const store = idb.transaction("kv", "readwrite").objectStore("kv");
-        const r = v === null ? store.delete(k) : store.put(v, k);
-        r.onsuccess = () => res();
-        r.onerror = () => rej(r.error);
-      });
-    }
-    async function idbListKeys() {
-      const idb = await openVault();
-      return new Promise((res, rej) => {
-        const keys = [];
-        const req = idb.transaction("kv", "readonly").objectStore("kv").openCursor();
-        req.onsuccess = (e) => {
-          const cur = e.target.result;
-          if (cur) { keys.push(cur.key); cur.continue(); } else res(keys);
-        };
-        req.onerror = () => rej(req.error);
-      });
-    }
-    async function wipeVault() {
-      const idb = await openVault();
-      await new Promise((res, rej) => {
-        const tx = idb.transaction("kv", "readwrite");
-        const r = tx.objectStore("kv").clear();
-        r.onsuccess = () => res();
-        r.onerror = () => rej(r.error);
-      });
-      if (activeUid) {
-        localStorage.removeItem(`terminal.beer:friends:${activeUid}`);
-        localStorage.removeItem(`terminal.beer:pid:${activeUid}`);
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith(`pin:${activeUid}:`)) localStorage.removeItem(k);
-        }
-      }
-      roomEpochs.clear();
-      roomCurrentEpoch.clear();
-      subscribedThreads.clear();
-      subscribedRooms.clear();
-      pendingInvites.clear();
-      renderSidebar();
-      addWarn("vault wiped locally; reloading identity keys…");
-      if (activeUid && db) {
-        activeKeys = await ensureIdentityKeys(activeUid);
-        hdrFp.textContent = (await jwkFp(activeKeys.signJwk)).slice(0, 8);
-      }
-    }
-
-    // Encrypted Vault Backup / Restore (PBKDF2 + AES-GCM)
-    async function deriveBackupKey(passphrase, saltBytes) {
-      const base = await crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+    async function deriveVaultKey(password, saltBytes) {
+      const baseKey = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
       return crypto.subtle.deriveKey(
-        { name: "PBKDF2", salt: saltBytes, iterations: 150000, hash: "SHA-256" },
-        base,
+        { name: "PBKDF2", salt: saltBytes, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+        baseKey,
         { name: "AES-GCM", length: 256 },
         false,
         ["encrypt", "decrypt"]
       );
     }
 
-    async function exportEncryptedVault(passphrase) {
-      if (!passphrase || passphrase.length < 6) throw new Error("Provide a backup passphrase (min 6 chars).");
-      const allKeys = await idbListKeys();
-      const kv = {};
-      for (const k of allKeys) {
-        if (typeof k === "string" && k.includes(activeUid)) {
-          const val = await idbGet(k);
-          if (val && typeof val === "object" && val.privateKey) continue; // skip non-extractable CryptoKeyPairs
-          kv[k] = val;
-        }
-      }
-      const pins = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith(`pin:${activeUid}:`)) pins[k] = localStorage.getItem(k);
-      }
-      const payload = JSON.stringify({
-        v: 1,
-        uid: activeUid,
-        nick: activeNick,
-        pid: myPersonalId,
-        friends: loadFriends(activeUid),
-        pins,
-        kv
-      });
+    async function encryptVault(payload, password) {
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const key = await deriveBackupKey(passphrase, salt);
-      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(payload)));
-      return JSON.stringify({ s: bytesToB64(salt), iv: bytesToB64(iv), ct: bytesToB64(ct) });
+      const key = await deriveVaultKey(password, salt);
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(payload)));
+      return { v: 1, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct) };
     }
 
-    async function importEncryptedVault(passphrase, rawJson) {
-      const pkg = JSON.parse(rawJson);
-      const salt = b64ToBytes(pkg.s);
-      const iv = b64ToBytes(pkg.iv);
-      const ct = b64ToBytes(pkg.ct);
-      const key = await deriveBackupKey(passphrase, salt);
-      const plain = dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct));
-      const data = JSON.parse(plain);
-      if (Array.isArray(data.friends)) {
-        localStorage.setItem(friendCacheKey(activeUid), JSON.stringify(data.friends));
-        if (db) await set(ref(db, `users/${activeUid}/friends`), data.friends);
-      }
-      if (data.pins) {
-        for (const [k, v] of Object.entries(data.pins)) localStorage.setItem(k, v);
-      }
-      if (data.kv) {
-        for (const [k, v] of Object.entries(data.kv)) await idbSet(k, v);
-      }
-      renderSidebar();
-      addOk(`restored vault backup (${Object.keys(data.kv || {}).length} ratchet entries, ${(data.friends || []).length} peers)`);
+    async function decryptVault(blob, password) {
+      const key = await deriveVaultKey(password, fromB64(blob.salt));
+      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(blob.iv) }, key, fromB64(blob.ct));
+      return JSON.parse(dec.decode(pt));
     }
 
-    // Presence & RTDB Sync
-    async function setupPresenceAndSync(uid, nick) {
-      const presRef = ref(db, `users/${uid}/presence`);
-      await set(presRef, { online: true, nick, at: serverTimestamp() });
-      onDisconnect(presRef).set({ online: false, nick, at: serverTimestamp() });
-
-      const remoteFriendsSnap = await get(ref(db, `users/${uid}/friends`));
-      if (remoteFriendsSnap.exists()) {
-        const remoteList = Object.values(remoteFriendsSnap.val() || {});
-        const localList = loadFriends(uid);
-        const merged = new Map(localList.map((f) => [f.uid, f]));
-        for (const f of remoteList) {
-          if (f?.uid) merged.set(f.uid, { ...merged.get(f.uid), ...f });
-        }
-        localStorage.setItem(friendCacheKey(uid), JSON.stringify([...merged.values()]));
-      }
-      await syncFriendsToRtdb(uid);
+    async function generateIdentityKeys() {
+      const [ecdhPair, ecdsaPair] = await Promise.all([
+        crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]),
+        crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])
+      ]);
+      const [publicKey, privateKey, signingKey, signingPrivateKey] = await Promise.all([
+        crypto.subtle.exportKey("jwk", ecdhPair.publicKey),
+        crypto.subtle.exportKey("jwk", ecdhPair.privateKey),
+        crypto.subtle.exportKey("jwk", ecdsaPair.publicKey),
+        crypto.subtle.exportKey("jwk", ecdsaPair.privateKey)
+      ]);
+      return { publicKey, privateKey, signingKey, signingPrivateKey };
     }
 
-    async function syncFriendsToRtdb(uid) {
-      if (!db || !uid) return;
-      const list = loadFriends(uid);
-      const map = {};
-      for (const f of list) map[f.uid] = f;
-      await set(ref(db, `users/${uid}/friends`), map);
-    }
-
-    async function recordRecent(uid, entry) {
-      if (!db || !uid) return;
-      const recRef = push(ref(db, `users/${uid}/recents`));
-      await set(recRef, { ...entry, at: serverTimestamp() });
-    }
-
-    // Local Friend Cache + Hashed idIndex Lookup
-    const friendCacheKey = (uid) => `terminal.beer:friends:${uid}`;
-    function loadFriends(uid) {
-      try { return JSON.parse(localStorage.getItem(friendCacheKey(uid)) || "[]"); } catch { return []; }
-    }
-    function saveFriend(uid, entry) {
-      const list = loadFriends(uid);
-      const i = list.findIndex((x) => x.uid === entry.uid);
-      const row = {
-        uid: entry.uid,
-        username: entry.username || list[i]?.username || entry.uid.slice(0, 8),
-        personalId: entry.personalId || list[i]?.personalId || "",
-        updatedAt: Date.now()
-      };
-      if (i >= 0) list[i] = { ...list[i], ...row }; else list.push(row);
-      localStorage.setItem(friendCacheKey(uid), JSON.stringify(list));
-      syncFriendsToRtdb(uid).catch(() => {});
-      renderSidebar();
-      return row;
-    }
-
-    async function hashLookupId(personalId) {
-      return sha256Hex(`terminal.beer:id:${String(personalId || "").trim()}`);
-    }
-
-    async function ensurePersonalId(uid, nick = "") {
-      let pid = localStorage.getItem(`terminal.beer:pid:${uid}`);
-      if (!pid) {
-        const snap = await get(ref(db, `users/${uid}/personalId`));
-        if (snap.exists() && /^\d{6}$/.test(String(snap.val()))) {
-          pid = String(snap.val());
-        } else {
-          const arr = crypto.getRandomValues(new Uint32Array(1));
-          pid = String(100000 + (arr[0] % 900000));
-        }
-        localStorage.setItem(`terminal.beer:pid:${uid}`, pid);
-      }
-      const updates = { personalId: pid };
-      if (nick) updates.nickname = nick;
-      await update(ref(db, `users/${uid}`), updates);
-      const lookupHash = await hashLookupId(pid);
-      await set(ref(db, `idIndex/${lookupHash}`), { uid, at: Date.now() });
-      return pid;
-    }
-
-    async function resolvePeer(query) {
-      const q = String(query || "").trim();
-      const cached = loadFriends(activeUid);
-      const cleanQ = q.replace(/^#/, "").toLowerCase();
-      const hit = cached.find((f) =>
-        f.uid === q ||
-        (f.personalId && f.personalId === cleanQ) ||
-        (f.username && f.username.toLowerCase() === cleanQ)
+    async function deriveDmAesKey(privateJwk, peerPublicJwk) {
+      const priv = await crypto.subtle.importKey("jwk", privateJwk, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
+      const pub = await crypto.subtle.importKey("jwk", peerPublicJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
+      return crypto.subtle.deriveKey(
+        { name: "ECDH", public: pub },
+        priv,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
       );
-      if (hit) return hit.uid;
-      if (/^\d{6}$/.test(cleanQ)) {
-        const snap = await get(ref(db, `idIndex/${await hashLookupId(cleanQ)}`));
-        if (snap.exists()) {
-          const uid = snap.val().uid;
-          const nick = (await get(ref(db, `users/${uid}/nickname`))).val() || uid.slice(0, 8);
-          saveFriend(activeUid, { uid, username: nick, personalId: cleanQ });
-          return uid;
-        }
+    }
+
+    async function encryptDmPayload(plaintext, privateJwk, peerPublicJwk, signingPrivateJwk) {
+      const aesKey = await deriveDmAesKey(privateJwk, peerPublicJwk);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, enc.encode(plaintext));
+      const sigKey = await crypto.subtle.importKey("jwk", signingPrivateJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+      const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, sigKey, ct);
+      return { iv: toB64(iv), ct: toB64(ct), sig: toB64(sig) };
+    }
+
+    async function decryptDmPayload(payload, privateJwk, peerPublicJwk, peerSigningJwk) {
+      const ctBytes = fromB64(payload.ct);
+      if (peerSigningJwk && payload.sig) {
+        const verifyKey = await crypto.subtle.importKey("jwk", peerSigningJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+        const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, verifyKey, fromB64(payload.sig), ctBytes);
+        if (!ok) return "[SIGNATURE INVALID]";
       }
-      return q;
+      const aesKey = await deriveDmAesKey(privateJwk, peerPublicJwk);
+      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(payload.iv) }, aesKey, ctBytes);
+      return dec.decode(pt);
+    }
+
+    async function publishNtfy(topic, title, body) {
+      if (!topic) return;
+      try {
+        await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+          method: "POST",
+          headers: { "Title": title, "Priority": "default" },
+          body
+        });
+      } catch {}
+    }
+
+    function startNtfyListener(topic) {
+      if (ntfyController) ntfyController.abort();
+      if (!topic) return;
+      ntfyController = new AbortController();
+      (async () => {
+        try {
+          const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}/json`, { signal: ntfyController.signal });
+          const reader = res.body?.getReader();
+          if (!reader) return;
+          let buf = "";
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            const lines = buf.split("\n");
+            buf = lines.pop() || "";
+            for (const line of lines) {
+              if (!line.trim()) continue;
+              try {
+                const evt = JSON.parse(line);
+                if (evt.event === "message" && Notification.permission === "granted") {
+                  new Notification(evt.title || "terminal.beer", { body: evt.message || "New encrypted message" });
+                }
+              } catch {}
+            }
+          }
+        } catch {}
+      })();
+    }
+
+    function registerServiceWorker() {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
     }
 
     function renderSidebar() {
-      const filterQ = (friendSearchEl.value || "").trim().toLowerCase().replace(/^#/, "");
-      const peers = loadFriends(activeUid || "").filter((p) => {
-        if (!filterQ) return true;
-        return (
-          (p.username || "").toLowerCase().includes(filterQ) ||
-          (p.personalId || "").includes(filterQ) ||
-          (p.uid || "").toLowerCase().includes(filterQ)
-        );
-      });
-      sidePeers.innerHTML = peers.map((p) => {
-        const pin = localStorage.getItem(`pin:${activeUid}:${p.uid}`);
-        return `<div class="side-item" data-fill="/dm ${p.uid} ">
-          <div>${p.username}${p.personalId ? ` #${p.personalId}` : ""}</div>
-          <div class="side-sub">${p.uid.slice(0, 10)}… · ${pin ? `pin:${pin.slice(0, 6)}` : "unpinned"}</div>
-        </div>`;
-      }).join("") || `<div class="side-sub">no matching peers</div>`;
-
-      sideRooms.innerHTML = [...subscribedRooms].map((r) => {
-        const ep = roomCurrentEpoch.get(r) ?? 0;
-        return `<div class="side-item" data-fill="/room ${r} ">#${r} (epoch ${ep})</div>`;
-      }).join("") || `<div class="side-sub">none</div>`;
-
-      sideInvites.innerHTML = [...pendingInvites.entries()].map(([key, uid]) => {
-        const code = key.split(":")[0];
-        return `<div class="side-row">
-          <div>
-            <div>#${code}</div>
-            <div class="side-sub">${uid.slice(0, 10)}…</div>
-          </div>
-          <button class="mini-btn" type="button" data-approve-code="${code}" data-approve-uid="${uid}">Approve</button>
-        </div>`;
-      }).join("") || `<div class="side-sub">none</div>`;
-
-      document.querySelectorAll(".side-item[data-fill]").forEach((el) => {
-        el.onclick = () => { cmdEl.value = el.dataset.fill; cmdEl.focus(); };
-      });
-      document.querySelectorAll("[data-approve-code]").forEach((btn) => {
-        btn.onclick = async () => {
-          try {
-            await executeCommand(`/approve ${btn.dataset.approveCode} ${btn.dataset.approveUid}`);
-          } catch (err) {
-            addErr(err.message);
-          }
-        };
-      });
-    }
-
-    const canonicalThreadId = (a, b) => [a, b].sort().join("_");
-
-    // Identity Keys
-    async function ensureIdentityKeys(uid) {
-      let ecdh = await idbGet(`ecdh:${uid}`);
-      if (!ecdh?.privateKey) {
-        ecdh = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
-        await idbSet(`ecdh:${uid}`, ecdh);
-      }
-      let sign = await idbGet(`sign:${uid}`);
-      if (!sign?.privateKey) {
-        sign = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
-        await idbSet(`sign:${uid}`, sign);
-      }
-      const pubJwk = await crypto.subtle.exportKey("jwk", ecdh.publicKey);
-      const signJwk = await crypto.subtle.exportKey("jwk", sign.publicKey);
-      await update(ref(db, `users/${uid}`), {
-        publicKey: { kty: pubJwk.kty, crv: pubJwk.crv, x: pubJwk.x, y: pubJwk.y },
-        signingKey: { kty: signJwk.kty, crv: signJwk.crv, x: signJwk.x, y: signJwk.y }
-      });
-      return { ecdh, sign, pubJwk, signJwk };
-    }
-
-    // TOFU Pinning & Safety Numbers
-    const jwkFp = (jwk) => sha256Hex(JSON.stringify({ kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y }));
-    async function verifyAndPin(myUid, peerUid, jwk, forcePin = false) {
-      const fp = await jwkFp(jwk);
-      const k = `pin:${myUid}:${peerUid}`;
-      const pinned = localStorage.getItem(k);
-      if (!pinned || forcePin) {
-        localStorage.setItem(k, fp);
-        renderSidebar();
-        return { ok: true, fp };
-      }
-      if (pinned !== fp) return { ok: false, fp, pinned };
-      return { ok: true, fp };
-    }
-    async function computeSafetyNumber(mySignJwk, peerSignJwk) {
-      const [a, b] = [await jwkFp(mySignJwk), await jwkFp(peerSignJwk)].sort();
-      return (await sha256Hex(`${a}:${b}`)).slice(0, 24).match(/.{1,4}/g).join(" ");
-    }
-
-    // Ratchet & AAD
-    async function deriveDmRoot(myEcdhPriv, peerPubJwk, tid) {
-      const peerPub = await crypto.subtle.importKey("jwk", peerPubJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
-      const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: peerPub }, myEcdhPriv, 256));
-      const base = await crypto.subtle.importKey("raw", bits, "HKDF", false, ["deriveBits"]);
-      return new Uint8Array(await crypto.subtle.deriveBits(
-        { name: "HKDF", hash: "SHA-256", salt: enc.encode("terminal.beer:v3"), info: enc.encode(`root:${tid}`) },
-        base, 256
-      ));
-    }
-    async function ratchetStep(chainBytes, infoStr) {
-      const base = await crypto.subtle.importKey("raw", chainBytes, "HKDF", false, ["deriveBits"]);
-      const out = new Uint8Array(await crypto.subtle.deriveBits(
-        { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(16), info: enc.encode(infoStr) },
-        base, 512
-      ));
-      return { nextChain: out.slice(0, 32), msgKey: out.slice(32, 64) };
-    }
-    function authBytes(env) {
-      return enc.encode(JSON.stringify({
-        v: env.v, scope: env.scope, tid: env.tid, epoch: env.epoch ?? 0,
-        from: env.from, to: env.to, n: env.n, iv: env.iv, ct: env.ct
-      }));
-    }
-
-    async function sendDm(peerUid, text) {
-      if (locked) throw new Error("Vault is locked");
-      if (!activeKeys) throw new Error("Identity keys not ready yet");
-      const tid = canonicalThreadId(activeUid, peerUid);
-      const peerPubJwk = (await get(ref(db, `users/${peerUid}/publicKey`))).val();
-      if (!peerPubJwk) throw new Error("Peer has no ECDH publicKey");
-
-      await update(ref(db, `dms/${tid}/participants`), { [activeUid]: true, [peerUid]: true });
-
-      const sKey = `send:${activeUid}:${tid}`;
-      let state = await idbGet(sKey);
-      if (!state) {
-        const root = await deriveDmRoot(activeKeys.ecdh.privateKey, peerPubJwk, tid);
-        state = { chain: bytesToB64(root), n: 0 };
-      }
-      const step = await ratchetStep(b64ToBytes(state.chain), `dm:${tid}:${activeUid}->${peerUid}:${state.n}`);
-      await idbSet(sKey, { chain: bytesToB64(step.nextChain), n: state.n + 1 });
-
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const env = { v: 3, scope: "dm", tid, epoch: 0, from: activeUid, to: peerUid, n: state.n, iv: bytesToB64(iv), ct: "" };
-      const aesKey = await crypto.subtle.importKey("raw", step.msgKey, "AES-GCM", false, ["encrypt"]);
-      const ctBuf = await crypto.subtle.encrypt(
-        { name: "AES-GCM", iv, additionalData: authBytes({ ...env, ct: "" }) },
-        aesKey, enc.encode(JSON.stringify({ text, sentAt: Date.now() }))
-      );
-      env.ct = bytesToB64(new Uint8Array(ctBuf));
-      const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, activeKeys.sign.privateKey, authBytes(env)));
-
-      const msgRef = push(ref(db, `dms/${tid}/messages`));
-      const notifRef = push(ref(db, `users/${peerUid}/notifications`));
-      const ts = serverTimestamp();
-      await update(ref(db), {
-        [`users/${peerUid}/rateLimit/${activeUid}/lastAlertAt`]: ts,
-        [`users/${peerUid}/notifications/${notifRef.key}`]: { kind: "dm", senderUid: activeUid, read: false, at: ts },
-        [`dms/${tid}/messages/${msgRef.key}`]: { enc: { ...env, sig: bytesToB64(sig) }, at: ts }
-      });
-      saveFriend(activeUid, { uid: peerUid });
-      recordRecent(activeUid, { type: "dm", peerUid }).catch(() => {});
-    }
-
-    async function decryptDm(tid, record) {
-      if (locked) throw new Error("Vault is locked");
-      if (!activeKeys) throw new Error("Identity keys not ready yet");
-      const env = record?.enc;
-      if (!env || env.v !== 3 || env.scope !== "dm" || env.tid !== tid || env.to !== activeUid) {
-        throw new Error("Invalid or misbound DM envelope");
-      }
-      const signJwk = (await get(ref(db, `users/${env.from}/signingKey`))).val();
-      if (!signJwk) throw new Error("Missing sender signingKey");
-
-      const pin = await verifyAndPin(activeUid, env.from, signJwk);
-      if (!pin.ok) {
-        throw new Error(`KEY MISMATCH for ${env.from}: pinned ${pin.pinned.slice(0, 12)}… != ${pin.fp.slice(0, 12)}… (run /pin-key ${env.from} ${pin.fp})`);
+      roomListEl.innerHTML = "";
+      for (const r of rooms) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `nav-item ${currentChannel.type === "room" && currentChannel.id === r ? "active" : ""}`;
+        btn.textContent = `#${r}`;
+        btn.onclick = () => switchChannel("room", r, `#${r}`);
+        roomListEl.appendChild(btn);
       }
 
-      const { sig, ...unsigned } = env;
-      const signPub = await crypto.subtle.importKey("jwk", signJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-      if (!await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, signPub, b64ToBytes(sig), authBytes(unsigned))) {
-        throw new Error("ECDSA verification failed");
+      dmListEl.innerHTML = "";
+      for (const [peerUid, peerNick] of Object.entries(friends)) {
+        const dmId = dmIdFor(session.uid, peerUid);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `nav-item ${currentChannel.type === "dm" && currentChannel.id === dmId ? "active" : ""}`;
+        btn.dataset.peerUid = peerUid;
+        btn.textContent = `@${peerNick}`;
+        btn.onclick = () => switchChannel("dm", dmId, `@${peerNick}`, peerUid);
+        dmListEl.appendChild(btn);
       }
 
-      const seenKey = `seen:${tid}:${env.from}`;
-      const seen = new Set((await idbGet(seenKey)) || []);
-      if (seen.has(env.n)) throw new Error("Replay blocked");
-
-      let msgKey;
-      const skipKey = `skip:${tid}:${env.from}:${env.n}`;
-      const cachedSkip = await idbGet(skipKey);
-      if (cachedSkip) {
-        await idbSet(skipKey, null);
-        msgKey = b64ToBytes(cachedSkip);
-      } else {
-        const rKey = `recv:${activeUid}:${tid}:${env.from}`;
-        let state = await idbGet(rKey);
-        if (!state) {
-          const peerPubJwk = (await get(ref(db, `users/${env.from}/publicKey`))).val();
-          const root = await deriveDmRoot(activeKeys.ecdh.privateKey, peerPubJwk, tid);
-          state = { chain: bytesToB64(root), n: 0 };
-        }
-        if (env.n < state.n || env.n - state.n > MAX_SKIP) throw new Error("Ratchet counter out of bounds");
-        let chain = b64ToBytes(state.chain);
-        for (let i = state.n; i < env.n; i++) {
-          const s = await ratchetStep(chain, `dm:${tid}:${env.from}->${activeUid}:${i}`);
-          await idbSet(`skip:${tid}:${env.from}:${i}`, bytesToB64(s.msgKey));
-          chain = s.nextChain;
-        }
-        const finalStep = await ratchetStep(chain, `dm:${tid}:${env.from}->${activeUid}:${env.n}`);
-        await idbSet(rKey, { chain: bytesToB64(finalStep.nextChain), n: env.n + 1 });
-        msgKey = finalStep.msgKey;
+      peerListEl.innerHTML = "";
+      for (const [uid, info] of Object.entries(usersCache)) {
+        if (uid === session.uid) continue;
+        const online = Boolean(presenceCache[uid]?.online);
+        const row = document.createElement("div");
+        row.className = `peer-row ${online ? "online" : ""}`;
+        row.textContent = `${online ? "●" : "○"} ${info.nick || uid.slice(0, 6)}`;
+        peerListEl.appendChild(row);
       }
-
-      seen.add(env.n);
-      await idbSet(seenKey, [...seen].slice(-512));
-
-      const aesKey = await crypto.subtle.importKey("raw", msgKey, "AES-GCM", false, ["decrypt"]);
-      const plain = await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: b64ToBytes(env.iv), additionalData: authBytes({ ...unsigned, ct: env.ct }) },
-        aesKey, b64ToBytes(env.ct)
-      );
-      saveFriend(activeUid, { uid: env.from });
-      return JSON.parse(dec.decode(plain));
     }
 
-    function watchThread(peerUid) {
-      const tid = canonicalThreadId(activeUid, peerUid);
-      if (subscribedThreads.has(tid)) return;
-      subscribedThreads.add(tid);
-      onChildAdded(ref(db, `dms/${tid}/messages`), async (snap) => {
-        try {
-          const rec = snap.val();
-          const payload = await decryptDm(tid, rec);
-          if (rec?.enc?.from !== activeUid) {
-            addDm(`[DM ${peerUid.slice(0, 8)}] ${payload.text}`);
-            triggerDesktopAlert(`terminal.beer DM`, `${peerUid.slice(0, 8)}: ${payload.text}`);
-            if (ntfyTopic) {
-              fetch(`https://ntfy.sh/${encodeURIComponent(ntfyTopic)}`, { method: "POST", body: "v3 dm" }).catch(() => {});
-            }
-          }
-        } catch (err) {
-          addWarn(`[DROP ${tid.slice(0, 12)}] ${err.message}`);
-        }
-      });
-    }
-
-    // Per-Room Random AES-GCM Epoch Keys (wrapped with ECDH + HKDF per member)
-    async function wrapRoomKeyForMember(roomCode, epoch, memberUid, rawRoomKeyBytes) {
-      const pubJwk = (await get(ref(db, `users/${memberUid}/publicKey`))).val();
-      if (!pubJwk) throw new Error(`Missing publicKey for ${memberUid}`);
-      const peerPub = await crypto.subtle.importKey("jwk", pubJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
-      const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
-      const ephPub = await crypto.subtle.exportKey("jwk", eph.publicKey);
-      const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: peerPub }, eph.privateKey, 256));
-      const hkdf = await crypto.subtle.importKey("raw", bits, "HKDF", false, ["deriveBits"]);
-      const wrapBytes = new Uint8Array(await crypto.subtle.deriveBits(
-        { name: "HKDF", hash: "SHA-256", salt: enc.encode(`roomwrap:${roomCode}:${epoch}`), info: enc.encode(memberUid) },
-        hkdf, 256
-      ));
-      const wrapKey = await crypto.subtle.importKey("raw", wrapBytes, "AES-GCM", false, ["encrypt"]);
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, wrapKey, rawRoomKeyBytes));
-      return { ephPub: { kty: ephPub.kty, crv: ephPub.crv, x: ephPub.x, y: ephPub.y }, iv: bytesToB64(iv), ct: bytesToB64(ct) };
-    }
-
-    async function unwrapRoomKey(roomCode, epoch, pkg) {
-      const peerPub = await crypto.subtle.importKey("jwk", pkg.ephPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
-      const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: peerPub }, activeKeys.ecdh.privateKey, 256));
-      const hkdf = await crypto.subtle.importKey("raw", bits, "HKDF", false, ["deriveBits"]);
-      const wrapBytes = new Uint8Array(await crypto.subtle.deriveBits(
-        { name: "HKDF", hash: "SHA-256", salt: enc.encode(`roomwrap:${roomCode}:${epoch}`), info: enc.encode(activeUid) },
-        hkdf, 256
-      ));
-      const wrapKey = await crypto.subtle.importKey("raw", wrapBytes, "AES-GCM", false, ["decrypt"]);
-      const raw = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(pkg.iv) }, wrapKey, b64ToBytes(pkg.ct)));
-      return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
-    }
-
-    async function rotateRoomKey(roomCode) {
-      const membersSnap = await get(ref(db, `rooms/${roomCode}/members`));
-      const members = Object.keys(membersSnap.val() || {}).filter((u) => membersSnap.val()[u] === true);
-      if (!members.includes(activeUid)) members.push(activeUid);
-      const currentEp = (await get(ref(db, `rooms/${roomCode}/meta/epoch`))).val() ?? 0;
-      const nextEp = currentEp + 1;
-      const rawKey = crypto.getRandomValues(new Uint8Array(32));
-      const updates = { [`rooms/${roomCode}/meta/epoch`]: nextEp };
-      for (const uid of members) {
-        updates[`rooms/${roomCode}/keys/${nextEp}/${uid}`] = await wrapRoomKeyForMember(roomCode, nextEp, uid, rawKey);
-      }
-      await update(ref(db), updates);
-      const map = roomEpochs.get(roomCode) || new Map();
-      map.set(nextEp, await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt", "decrypt"]));
-      roomEpochs.set(roomCode, map);
-      roomCurrentEpoch.set(roomCode, nextEp);
+    function switchChannel(type, id, label, peerUid = null) {
+      currentChannel = { type, id, label, peerUid };
+      promptTargetEl.textContent = `${label} >`;
+      feedEl.innerHTML = "";
       renderSidebar();
-      addOk(`rotated #${roomCode} to epoch ${nextEp} for ${members.length} members`);
-    }
 
-    async function ensureRoom(roomCode, createOwner = false) {
-      if (createOwner) {
-        await set(ref(db, `rooms/${roomCode}/meta`), { ownerUid: activeUid, createdAt: Date.now(), epoch: 1 });
-        await set(ref(db, `rooms/${roomCode}/members/${activeUid}`), true);
-        const rawKey = crypto.getRandomValues(new Uint8Array(32));
-        const wrapped = await wrapRoomKeyForMember(roomCode, 1, activeUid, rawKey);
-        await set(ref(db, `rooms/${roomCode}/keys/1/${activeUid}`), wrapped);
-        const map = new Map();
-        map.set(1, await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt", "decrypt"]));
-        roomEpochs.set(roomCode, map);
-        roomCurrentEpoch.set(roomCode, 1);
+      if (channelUnsub) {
+        channelUnsub();
+        channelUnsub = null;
       }
-      if (!roomEpochs.has(roomCode)) roomEpochs.set(roomCode, new Map());
 
-      if (!subscribedRooms.has(roomCode)) {
-        subscribedRooms.add(roomCode);
-        renderSidebar();
-        onChildAdded(ref(db, `rooms/${roomCode}/pending`), (snap) => {
-          pendingInvites.set(`${roomCode}:${snap.key}`, snap.key);
-          renderSidebar();
-          addSys(`[INVITE #${roomCode}] ${snap.key} requested access (click Approve or run /approve ${roomCode} ${snap.key})`);
-        });
-        onChildAdded(ref(db, `rooms/${roomCode}/keys`), async (epSnap) => {
-          const ep = Number(epSnap.key);
-          const pkg = epSnap.child(activeUid).val();
-          if (!pkg) return;
-          try {
-            const key = await unwrapRoomKey(roomCode, ep, pkg);
-            roomEpochs.get(roomCode).set(ep, key);
-            const prev = roomCurrentEpoch.get(roomCode) ?? 0;
-            if (ep > prev) roomCurrentEpoch.set(roomCode, ep);
-            renderSidebar();
-          } catch (err) {
-            addWarn(`[KEY UNWRAP #${roomCode} ep ${ep}] ${err.message}`);
-          }
-        });
-        onChildAdded(ref(db, `rooms/${roomCode}/messages`), async (snap) => {
-          const env = snap.val()?.enc;
-          if (!env || env.v !== 3 || env.scope !== "room" || env.tid !== roomCode) return;
-          try {
-            const signJwk = (await get(ref(db, `users/${env.from}/signingKey`))).val();
-            const pin = await verifyAndPin(activeUid, env.from, signJwk);
-            if (!pin.ok) throw new Error(`key mismatch for ${env.from}`);
-            const { sig, ...unsigned } = env;
-            const signPub = await crypto.subtle.importKey("jwk", signJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-            if (!await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, signPub, b64ToBytes(sig), authBytes(unsigned))) {
-              throw new Error("bad room signature");
+      const path = type === "room" ? `rooms/${id}/messages` : `dms/${id}`;
+      const chRef = ref(db, path);
+      const seen = new Set();
+
+      const handler = onValue(chRef, async (snap) => {
+        const val = snap.val() || {};
+        for (const [msgId, msg] of Object.entries(val)) {
+          if (seen.has(msgId)) continue;
+          seen.add(msgId);
+          const senderNick = usersCache[msg.sender]?.nick || msg.sender?.slice(0, 8) || "anon";
+          const ts = msg.ts ? new Date(msg.ts).toLocaleTimeString() : "";
+
+          if (type === "dm" && typeof msg.ciphertext === "object") {
+            const peerId = msg.sender === session.uid ? peerUid : msg.sender;
+            const peerUser = usersCache[peerId];
+            if (!peerUser?.publicKey) {
+              appendMsg("[Encrypted DM — waiting for peer keys]", `${senderNick} · ${ts}`, "warn");
+              continue;
             }
-            const ep = env.epoch ?? 1;
-            const key = roomEpochs.get(roomCode)?.get(ep);
-            if (!key) throw new Error(`missing epoch ${ep} key`);
-            const plain = await crypto.subtle.decrypt(
-              { name: "AES-GCM", iv: b64ToBytes(env.iv), additionalData: authBytes({ ...unsigned, ct: env.ct }) },
-              key, b64ToBytes(env.ct)
-            );
-            if (env.from !== activeUid) {
-              addDm(`[#${roomCode}@ep${ep} ${env.from.slice(0, 8)}] ${JSON.parse(dec.decode(plain)).text}`);
+            try {
+              const plain = await decryptDmPayload(
+                msg.ciphertext,
+                session.keys.privateKey,
+                peerUser.publicKey,
+                peerUser.signingKey
+              );
+              appendMsg(plain, `${senderNick} · ${ts} · E2EE`);
+            } catch {
+              appendMsg("[Failed to decrypt DM]", `${senderNick} · ${ts}`, "err");
             }
-          } catch (err) {
-            addWarn(`[ROOM DROP #${roomCode}] ${err.message}`);
+          } else {
+            appendMsg(msg.ciphertext || msg.text || "", `${senderNick} · ${ts}`);
           }
-        });
-      }
-    }
-
-    async function sendRoomMsg(roomCode, text) {
-      if (locked) throw new Error("Vault is locked");
-      if (!activeKeys) throw new Error("Identity keys not ready yet");
-      await ensureRoom(roomCode, false);
-      const ep = roomCurrentEpoch.get(roomCode) ?? 1;
-      const key = roomEpochs.get(roomCode)?.get(ep);
-      if (!key) throw new Error(`No room key for epoch ${ep}`);
-      const counter = (await idbGet(`roomSeq:${activeUid}:${roomCode}:${ep}`)) || 0;
-      await idbSet(`roomSeq:${activeUid}:${roomCode}:${ep}`, counter + 1);
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const env = { v: 3, scope: "room", tid: roomCode, epoch: ep, from: activeUid, to: "", n: counter, iv: bytesToB64(iv), ct: "" };
-      const ctBuf = await crypto.subtle.encrypt(
-        { name: "AES-GCM", iv, additionalData: authBytes({ ...env, ct: "" }) },
-        key, enc.encode(JSON.stringify({ text, sentAt: Date.now() }))
-      );
-      env.ct = bytesToB64(new Uint8Array(ctBuf));
-      const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, activeKeys.sign.privateKey, authBytes(env)));
-      await push(ref(db, `rooms/${roomCode}/messages`), { enc: { ...env, sig: bytesToB64(sig) }, at: serverTimestamp() });
-      recordRecent(activeUid, { type: "room", roomCode }).catch(() => {});
-    }
-
-    async function executeCommand(raw) {
-      const line = raw.trim();
-      if (!line) return;
-      history.unshift(line);
-      histIdx = -1;
-
-      if (line === "/help") {
-        addSys("/whoami | /status | /friends | /add <uid|id|nick> [name] | /dm <uid|id> <msg> | /room-create <code> | /request-join <code> | /approve <code> <uid> | /revoke <code> <uid> | /rotate-room <code> | /room <code> <msg> | /verify <uid> | /pin-key <uid> <fp> | /reset-ratchet <uid> | /export-pins | /import-pins <json> | /export-vault <pass> | /import-vault <pass> <json> | /ntfy <topic|off> | /lock | /logout");
-        return;
-      }
-      if (line === "/lock") {
-        locked = true;
-        lockOverlay.classList.add("active");
-        return;
-      }
-      if (line === "/logout") {
-        if (auth) await signOut(auth);
-        return;
-      }
-      if (!hasValidConfig || !db) {
-        addErr("Firebase is not configured yet. Paste your real firebaseConfig values into index.html.");
-        return;
-      }
-      if (!activeUid || !activeKeys) {
-        addErr("identity keys not ready yet; complete login and wait for init");
-        return;
-      }
-      if (line === "/whoami") {
-        addOk(`nick=${activeNick || "anon"} uid=${activeUid} id=#${myPersonalId} signFp=${await jwkFp(activeKeys.signJwk)}`);
-        return;
-      }
-      if (line === "/status") {
-        addSys(`threads=${subscribedThreads.size} rooms=${subscribedRooms.size} invites=${pendingInvites.size} alerts=${alertCount} relay=${hdrRelay.textContent}`);
-        return;
-      }
-      if (line === "/friends") {
-        const list = loadFriends(activeUid);
-        addSys(list.length ? list.map((f) => `${f.username}${f.personalId ? ` #${f.personalId}` : ""} (${f.uid})`).join(" | ") : "no cached peers");
-        return;
-      }
-      if (line === "/export-pins") {
-        const pins = {};
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith(`pin:${activeUid}:`)) pins[k.slice(`pin:${activeUid}:`.length)] = localStorage.getItem(k);
-        }
-        addOk(JSON.stringify(pins));
-        return;
-      }
-      if (line.startsWith("/import-pins ")) {
-        const obj = JSON.parse(line.slice("/import-pins ".length).trim());
-        let count = 0;
-        for (const [uid, fp] of Object.entries(obj || {})) {
-          if (/^[0-9a-f]{64}$/i.test(fp)) {
-            localStorage.setItem(`pin:${activeUid}:${uid}`, fp.toLowerCase());
-            count += 1;
-          }
-        }
-        renderSidebar();
-        addOk(`imported ${count} pinned keys`);
-        return;
-      }
-      if (line.startsWith("/export-vault ")) {
-        const pass = line.slice("/export-vault ".length).trim();
-        addOk(await exportEncryptedVault(pass));
-        return;
-      }
-      if (line.startsWith("/import-vault ")) {
-        const rest = line.slice("/import-vault ".length).trim();
-        const sp = rest.indexOf(" ");
-        if (sp <= 0) return addErr("usage: /import-vault <passphrase> <json>");
-        await importEncryptedVault(rest.slice(0, sp), rest.slice(sp + 1).trim());
-        return;
-      }
-      if (line.startsWith("/add ")) {
-        const [, q, ...nameParts] = line.split(" ");
-        const uid = await resolvePeer(q);
-        saveFriend(activeUid, { uid, username: nameParts.join(" ") || uid.slice(0, 8) });
-        watchThread(uid);
-        addOk(`added & watching ${uid}`);
-        return;
-      }
-      if (line.startsWith("/dm ")) {
-        const [, q, ...rest] = line.split(" ");
-        const text = rest.join(" ").trim();
-        if (!q || !text) return addErr("usage: /dm <uid|id> <message>");
-        const peerUid = await resolvePeer(q);
-        watchThread(peerUid);
-        await sendDm(peerUid, text);
-        addOk(`[SENT -> ${peerUid.slice(0, 8)}] ${text}`);
-        return;
-      }
-      if (line.startsWith("/room-create ")) {
-        const code = line.split(" ")[1]?.trim();
-        if (!code) return addErr("usage: /room-create <code>");
-        await ensureRoom(code, true);
-        addOk(`created & joined #${code} (epoch 1)`);
-        return;
-      }
-      if (line.startsWith("/request-join ")) {
-        const code = line.split(" ")[1]?.trim();
-        if (!code) return addErr("usage: /request-join <code>");
-        await set(ref(db, `rooms/${code}/pending/${activeUid}`), { at: Date.now() });
-        await ensureRoom(code, false);
-        addOk(`requested membership for #${code}`);
-        return;
-      }
-      if (line.startsWith("/approve ")) {
-        const [, code, uid] = line.split(" ");
-        if (!code || !uid) return addErr("usage: /approve <code> <uid>");
-        await update(ref(db, `rooms/${code}/members`), { [uid]: true });
-        await remove(ref(db, `rooms/${code}/pending/${uid}`));
-        pendingInvites.delete(`${code}:${uid}`);
-        await rotateRoomKey(code);
-        addOk(`approved ${uid} for #${code} and rotated epoch key`);
-        return;
-      }
-      if (line.startsWith("/revoke ")) {
-        const [, code, uid] = line.split(" ");
-        if (!code || !uid) return addErr("usage: /revoke <code> <uid>");
-        await remove(ref(db, `rooms/${code}/members/${uid}`));
-        await rotateRoomKey(code);
-        addOk(`revoked ${uid} from #${code} and rotated epoch key`);
-        return;
-      }
-      if (line.startsWith("/rotate-room ")) {
-        const code = line.split(" ")[1]?.trim();
-        if (!code) return addErr("usage: /rotate-room <code>");
-        await rotateRoomKey(code);
-        return;
-      }
-      if (line.startsWith("/room ")) {
-        const [, code, ...rest] = line.split(" ");
-        const text = rest.join(" ").trim();
-        if (!code || !text) return addErr("usage: /room <code> <message>");
-        await sendRoomMsg(code, text);
-        addOk(`[#${code}] ${text}`);
-        return;
-      }
-      if (line.startsWith("/verify ")) {
-        const peerUid = await resolvePeer(line.split(" ")[1]?.trim());
-        const signJwk = (await get(ref(db, `users/${peerUid}/signingKey`))).val();
-        if (!signJwk) return addErr("peer has no signingKey");
-        const num = await computeSafetyNumber(activeKeys.signJwk, signJwk);
-        const fp = await jwkFp(signJwk);
-        addOk(`safety#${peerUid.slice(0, 8)}: ${num} | fp=${fp.slice(0, 16)}…`);
-        return;
-      }
-      if (line.startsWith("/pin-key ")) {
-        const [, q, fp] = line.split(" ");
-        const peerUid = await resolvePeer(q);
-        const signJwk = (await get(ref(db, `users/${peerUid}/signingKey`))).val();
-        if (!signJwk) return addErr("peer has no signingKey");
-        const actual = await jwkFp(signJwk);
-        if (actual !== fp?.trim().toLowerCase()) return addErr("fingerprint mismatch against current signingKey");
-        await verifyAndPin(activeUid, peerUid, signJwk, true);
-        addOk(`pinned rotated signingKey for ${peerUid}`);
-        return;
-      }
-      if (line.startsWith("/reset-ratchet ")) {
-        const peerUid = await resolvePeer(line.split(" ")[1]?.trim());
-        const tid = canonicalThreadId(activeUid, peerUid);
-        await idbSet(`send:${activeUid}:${tid}`, null);
-        await idbSet(`recv:${activeUid}:${tid}:${peerUid}`, null);
-        addOk(`reset ratchet state for ${tid}`);
-        return;
-      }
-      if (line.startsWith("/ntfy ")) {
-        const arg = line.split(" ")[1]?.trim();
-        ntfyTopic = !arg || arg === "off" ? null : arg;
-        hdrRelay.textContent = ntfyTopic ? "ntfy-blind" : "rtdb-only";
-        addOk(`relay=${hdrRelay.textContent}`);
-        return;
-      }
-      addErr(`unknown command: ${line}`);
-    }
-
-    // Toolbar actions
-    friendSearchEl.addEventListener("input", () => renderSidebar());
-    addFriendBtn.addEventListener("click", async () => {
-      const q = friendSearchEl.value.trim();
-      const label = friendLabelEl.value.trim();
-      if (!q) return addErr("enter a #id, nickname, or UID to add");
-      try {
-        await executeCommand(`/add ${q}${label ? ` ${label}` : ""}`);
-        friendLabelEl.value = "";
-      } catch (err) {
-        addErr(err.message);
-      }
-    });
-    createRoomBtn.addEventListener("click", async () => {
-      const code = roomCodeInputEl.value.trim();
-      if (!code) return addErr("enter a room code");
-      try { await executeCommand(`/room-create ${code}`); } catch (err) { addErr(err.message); }
-    });
-    joinRoomBtn.addEventListener("click", async () => {
-      const code = roomCodeInputEl.value.trim();
-      if (!code) return addErr("enter a room code");
-      try { await executeCommand(`/request-join ${code}`); } catch (err) { addErr(err.message); }
-    });
-    notifyPermBtn.addEventListener("click", () => {
-      requestDesktopNotifications().catch((err) => addErr(err.message));
-    });
-
-    // Auth Gate Tabs & Submit
-    document.querySelectorAll(".auth-tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        authMode = tab.dataset.mode;
-        document.querySelectorAll(".auth-tab").forEach((t) => t.classList.toggle("active", t === tab));
-        authSubmitEl.textContent = authMode === "signup" ? "Generate ID & Enter" : "Sign In & Load Vault";
-        authStatusEl.textContent = "";
-      });
-    });
-
-    authForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!hasValidConfig || !auth) {
-        authStatusEl.textContent = "Firebase config missing in index.html.";
-        return;
-      }
-      authStatusEl.textContent = "";
-      authSubmitEl.disabled = true;
-      try {
-        const nick = normalizeNick(authNickEl.value);
-        const pass = authPassEl.value;
-        const email = nickToAuthEmail(nick);
-        localStorage.setItem("terminal.beer:pendingNick", nick);
-        if (authMode === "signup") {
-          await createUserWithEmailAndPassword(auth, email, pass);
-        } else {
-          await signInWithEmailAndPassword(auth, email, pass);
-        }
-      } catch (err) {
-        authStatusEl.textContent = err.message;
-        addErr(`auth error: ${err.message}`);
-      } finally {
-        authSubmitEl.disabled = false;
-      }
-    });
-
-    unlockBtn.addEventListener("click", () => {
-      locked = false;
-      lockOverlay.classList.remove("active");
-      cmdEl.focus();
-    });
-    logoutBtn.addEventListener("click", async () => {
-      locked = false;
-      lockOverlay.classList.remove("active");
-      if (auth) await signOut(auth);
-    });
-    wipeBtn.addEventListener("click", async () => {
-      locked = false;
-      lockOverlay.classList.remove("active");
-      await wipeVault();
-    });
-
-    formEl.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const val = cmdEl.value;
-      cmdEl.value = "";
-      try { await executeCommand(val); } catch (err) { addErr(err.message); }
-    });
-
-    cmdEl.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowUp" && history.length) {
-        e.preventDefault();
-        histIdx = Math.min(history.length - 1, histIdx + 1);
-        cmdEl.value = history[histIdx];
-      } else if (e.key === "ArrowDown") {
-        e.preventDefault();
-        histIdx = Math.max(-1, histIdx - 1);
-        cmdEl.value = histIdx === -1 ? "" : history[histIdx];
-      }
-    });
-
-    document.querySelectorAll(".pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const c = btn.dataset.cmd;
-        if (c === "ntfy off") { executeCommand("/ntfy off").catch((err) => addErr(err.message)); return; }
-        if (c === "/lock") { executeCommand("/lock"); return; }
-        if (["/help", "/friends", "/status", "/export-pins", "/logout"].includes(c)) {
-          executeCommand(c).catch((err) => addErr(err.message));
-        } else {
-          cmdEl.value = `${c} `;
-          cmdEl.focus();
         }
       });
-    });
 
-    updateNotifyButton();
+      channelUnsub = () => handler();
+    }
 
-    if (hasValidConfig && auth && db) {
-      onAuthStateChanged(auth, async (user) => {
-        if (!user) {
-          activeUid = null;
-          activeKeys = null;
-          activeNick = null;
-          myPersonalId = null;
-          notifSubscribedForUid = null;
-          hdrNick.textContent = "----";
-          hdrUid.textContent = "signed-out";
-          hdrId.textContent = "------";
-          hdrFp.textContent = "----";
-          authOverlay.classList.add("active");
+    async function publishProfileAndVault(uid, nick, password, existingVault) {
+      const ntfyTopic = existingVault?.ntfyTopic || `tb-${uid.toLowerCase().slice(0, 16)}`;
+      const keys = existingVault?.keys || await generateIdentityKeys();
+      const vaultPayload = {
+        nick,
+        email: nickToEmail(nick),
+        ntfyTopic,
+        rooms: existingVault?.rooms || ["lobby"],
+        friends: existingVault?.friends || {},
+        keys
+      };
+      const encryptedVault = await encryptVault(vaultPayload, password);
+
+      const results = await Promise.allSettled([
+        set(ref(db, `users/${uid}`), {
+          nick,
+          publicKey: keys.publicKey,
+          signingKey: keys.signingKey,
+          ntfyTopic,
+          updatedAt: serverTimestamp()
+        }),
+        set(ref(db, `vaults/${uid}`), encryptedVault),
+        set(ref(db, `idIndex/${nick}`), uid),
+        set(ref(db, `presence/${uid}`), { online: true, lastSeen: serverTimestamp() })
+      ]);
+
+      const failed = results.filter((r) => r.status === "rejected");
+      if (failed.length) throw failed[0].reason;
+      return vaultPayload;
+    }
+
+    async function loadExistingVault(uid, nick, password) {
+      const snap = await get(ref(db, `vaults/${uid}`));
+      if (!snap.exists()) {
+        return publishProfileAndVault(uid, nick, password, null);
+      }
+      const vaultPayload = await decryptVault(snap.val(), password);
+      await Promise.allSettled([
+        set(ref(db, `users/${uid}`), {
+          nick: vaultPayload.nick || nick,
+          publicKey: vaultPayload.keys.publicKey,
+          signingKey: vaultPayload.keys.signingKey,
+          ntfyTopic: vaultPayload.ntfyTopic,
+          updatedAt: serverTimestamp()
+        }),
+        set(ref(db, `idIndex/${vaultPayload.nick || nick}`), uid),
+        set(ref(db, `presence/${uid}`), { online: true, lastSeen: serverTimestamp() })
+      ]);
+      return vaultPayload;
+    }
+
+    function attachListeners(uid, vaultPayload) {
+      unsubs.forEach((fn) => fn());
+      unsubs = [];
+
+      const presRef = ref(db, `presence/${uid}`);
+      onDisconnect(presRef).set({ online: false, lastSeen: serverTimestamp() }).catch(() => {});
+
+      const u1 = onValue(ref(db, "users"), (snap) => {
+        usersCache = snap.val() || {};
+        renderSidebar();
+      });
+      const u2 = onValue(ref(db, "presence"), (snap) => {
+        presenceCache = snap.val() || {};
+        renderSidebar();
+      });
+      const u3 = onValue(ref(db, ".info/connected"), (snap) => {
+        connDot.classList.toggle("off", !snap.val());
+      });
+      unsubs.push(u1, u2, u3);
+
+      rooms = Array.from(new Set(["lobby", ...(vaultPayload.rooms || [])]));
+      friends = vaultPayload.friends || {};
+      startNtfyListener(vaultPayload.ntfyTopic);
+      registerServiceWorker();
+      switchChannel("room", "lobby", "#lobby");
+      appendMsg(`Unlocked vault for ${vaultPayload.nick}@id.terminal.beer`, "SYSTEM", "sys");
+    }
+
+    async function handleCommand(raw) {
+      const text = raw.trim();
+      if (!text) return;
+      cmdHistory.unshift(text);
+      cmdIdx = -1;
+
+      if (text.startsWith("/")) {
+        const [cmd, ...rest] = text.slice(1).split(/\s+/);
+        const arg = rest.join(" ");
+
+        if (cmd === "help") {
+          appendMsg("/join <room>  /dm <nick>  /add <nick>  /whoami  /keys  /ntfy  /clear", "HELP", "sys");
           return;
         }
-        if (initInFlight) return;
-        initInFlight = true;
-        try {
-          activeUid = user.uid;
-          const pendingNick = localStorage.getItem("terminal.beer:pendingNick") || "";
-          const dbNick = (await get(ref(db, `users/${activeUid}/nickname`))).val();
-          activeNick = pendingNick || dbNick || (user.email ? user.email.split("@")[0] : activeUid.slice(0, 8));
-          localStorage.removeItem("terminal.beer:pendingNick");
-
-          hdrNick.textContent = activeNick;
-          hdrUid.textContent = `${activeUid.slice(0, 10)}…`;
-          activeKeys = await ensureIdentityKeys(activeUid);
-          myPersonalId = await ensurePersonalId(activeUid, activeNick);
-          await setupPresenceAndSync(activeUid, activeNick);
-          hdrId.textContent = `#${myPersonalId}`;
-          hdrFp.textContent = (await jwkFp(activeKeys.signJwk)).slice(0, 8);
-          authOverlay.classList.remove("active");
-          renderSidebar();
-
-          const cached = loadFriends(activeUid);
-          cached.forEach((f) => watchThread(f.uid));
-          addOk(`ready as ${activeNick} | uid=${activeUid} | id=#${myPersonalId}`);
-
-          if (notifSubscribedForUid !== activeUid) {
-            notifSubscribedForUid = activeUid;
-            onChildAdded(ref(db, `users/${activeUid}/notifications`), (snap) => {
-              alertCount += 1;
-              hdrAlerts.textContent = String(alertCount);
-              const n = snap.val();
-              if (n?.senderUid) {
-                watchThread(n.senderUid);
-                triggerDesktopAlert("terminal.beer", `New ${n.kind || "dm"} from ${n.senderUid.slice(0, 8)}`);
-              }
-            });
-          }
-        } catch (err) {
-          hdrUid.textContent = "init-error";
-          authStatusEl.textContent = `Init failed: ${err.message}`;
-          authOverlay.classList.add("active");
-          addErr(`init failed: ${err.message}`);
-        } finally {
-          initInFlight = false;
+        if (cmd === "whoami") {
+          appendMsg(`${session.nick}@id.terminal.beer · uid=${session.uid} · topic=${session.ntfyTopic}`, "WHOAMI", "sys");
+          return;
         }
-      });
+        if (cmd === "keys") {
+          appendMsg(JSON.stringify({ publicKey: session.keys.publicKey, signingKey: session.keys.signingKey }, null, 2), "KEYS", "sys");
+          return;
+        }
+        if (cmd === "ntfy") {
+          await publishNtfy(session.ntfyTopic, "terminal.beer test", `Ping from ${session.nick}`);
+          appendMsg(`Sent test alert to ntfy.sh/${session.ntfyTopic}`, "NTFY", "sys");
+          return;
+        }
+        if (cmd === "clear") {
+          feedEl.innerHTML = "";
+          return;
+        }
+        if (cmd === "join" && arg) {
+          const room = normalizeNick(arg).replace(/[^a-z0-9_-]/g, "");
+          if (!room) return;
+          if (!rooms.includes(room)) rooms.push(room);
+          switchChannel("room", room, `#${room}`);
+          return;
+        }
+        if ((cmd === "add" || cmd === "dm") && arg) {
+          const targetNick = normalizeNick(arg);
+          const idxSnap = await get(ref(db, `idIndex/${targetNick}`));
+          if (!idxSnap.exists()) {
+            appendMsg(`User @${targetNick} not found in idIndex.`, "ERROR", "err");
+            return;
+          }
+          const peerUid = idxSnap.val();
+          friends[peerUid] = targetNick;
+          const dmId = dmIdFor(session.uid, peerUid);
+          switchChannel("dm", dmId, `@${targetNick}`, peerUid);
+          return;
+        }
+        appendMsg(`Unknown command: /${cmd}`, "ERROR", "err");
+        return;
+      }
+
+      if (currentChannel.type === "room") {
+        await push(ref(db, `rooms/${currentChannel.id}/messages`), {
+          sender: session.uid,
+          ciphertext: text,
+          ts: Date.now()
+        });
+      } else if (currentChannel.type === "dm" && currentChannel.peerUid) {
+        const peerUser = usersCache[currentChannel.peerUid];
+        if (!peerUser?.publicKey) {
+          appendMsg("Peer public key not available yet.", "ERROR", "err");
+          return;
+        }
+        const cipher = await encryptDmPayload(
+          text,
+          session.keys.privateKey,
+          peerUser.publicKey,
+          session.keys.signingPrivateKey
+        );
+        await push(ref(db, `dms/${currentChannel.id}`), {
+          sender: session.uid,
+          ciphertext: cipher,
+          ts: Date.now()
+        });
+        if (peerUser.ntfyTopic) {
+          publishNtfy(peerUser.ntfyTopic, `DM from ${session.nick}`, "New encrypted message on terminal.beer");
+        }
+      }
     }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (busy) return;
+
+      const nick = normalizeNick(nickInput.value);
+      const password = passInput.value;
+      const email = nickToEmail(nick);
+
+      setBusy(true, mode === "create" ? "Creating vault..." : "Signing in...");
+      statusEl.textContent = "";
+      await nextTick();
+
+      try {
+        let cred;
+        let isNewAccount = false;
+
+        if (mode === "create") {
+          try {
+            cred = await createUserWithEmailAndPassword(auth, email, password);
+            isNewAccount = true;
+          } catch (err) {
+            if (err.code === "auth/email-already-in-use") {
+              setBusy(true, "Account exists, signing in...");
+              cred = await signInWithEmailAndPassword(auth, email, password);
+            } else {
+              throw err;
+            }
+          }
+        } else {
+          cred = await signInWithEmailAndPassword(auth, email, password);
+        }
+
+        const vaultPayload = isNewAccount
+          ? await publishProfileAndVault(cred.user.uid, nick, password, null)
+          : await loadExistingVault(cred.user.uid, nick, password);
+
+        session = { uid: cred.user.uid, ...vaultPayload };
+        identityEl.textContent = `${vaultPayload.nick}@id.terminal.beer`;
+        gate.classList.add("hidden");
+        attachListeners(cred.user.uid, vaultPayload);
+      } catch (err) {
+        if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password") {
+          statusEl.textContent = "Nickname is already taken or the vault password is wrong.";
+        } else {
+          statusEl.textContent = err?.message || "Authentication failed.";
+        }
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    sendBtn.addEventListener("click", async () => {
+      const val = cmdInput.value;
+      cmdInput.value = "";
+      await handleCommand(val);
+    });
+
+    cmdInput.addEventListener("keydown", async (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const val = cmdInput.value;
+        cmdInput.value = "";
+        await handleCommand(val);
+      } else if (e.key === "ArrowUp" && cmdHistory.length) {
+        e.preventDefault();
+        cmdIdx = Math.min(cmdIdx + 1, cmdHistory.length - 1);
+        cmdInput.value = cmdHistory[cmdIdx];
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        cmdIdx = Math.max(cmdIdx - 1, -1);
+        cmdInput.value = cmdIdx === -1 ? "" : cmdHistory[cmdIdx];
+      }
+    });
+
+    notifyBtn.addEventListener("click", async () => {
+      if (!("Notification" in window)) return;
+      const perm = await Notification.requestPermission();
+      appendMsg(`Notification permission: ${perm}`, "SYSTEM", "sys");
+    });
+
+    keysBtn.addEventListener("click", () => {
+      if (!session) return;
+      appendMsg(JSON.stringify({ publicKey: session.keys.publicKey, signingKey: session.keys.signingKey }, null, 2), "KEYS", "sys");
+    });
+
+    signoutBtn.addEventListener("click", async () => {
+      if (ntfyController) ntfyController.abort();
+      unsubs.forEach((fn) => fn());
+      unsubs = [];
+      if (channelUnsub) channelUnsub();
+      session = null;
+      await signOut(auth);
+      gate.classList.remove("hidden");
+      identityEl.textContent = "locked";
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        session = null;
+        gate.classList.remove("hidden");
+        identityEl.textContent = "locked";
+      }
+    });
   </script>
 </body>
 </html>
