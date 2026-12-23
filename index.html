@@ -1,10 +1,9 @@
-
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://ntfy.sh; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://ntfy.sh; style-src 'self' 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none';" />
   <title>terminal.beer</title>
   <style>
     :root {
@@ -219,22 +218,6 @@
     import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
     import { getDatabase, ref, get, set, push, update, remove, onChildAdded, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
 
-    const firebaseConfig = {
-      apiKey: "",
-      authDomain: "",
-      databaseURL: "",
-      projectId: "",
-      appId: ""
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getDatabase(app);
-
-    const MAX_SKIP = 32;
-    const enc = new TextEncoder();
-    const dec = new TextDecoder();
-
     const logEl = document.getElementById("log");
     const cmdEl = document.getElementById("cmd");
     const formEl = document.getElementById("cmd-form");
@@ -250,6 +233,44 @@
     const unlockBtn = document.getElementById("unlock-btn");
     const wipeBtn = document.getElementById("wipe-btn");
 
+    function appendLine(cls, text) {
+      const span = document.createElement("span");
+      span.className = cls;
+      span.textContent = `[${new Date().toISOString().slice(11, 19)}] ${text}\n`;
+      logEl.appendChild(span);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    const addSys = (t) => appendLine("line-sys", t);
+    const addOk = (t) => appendLine("line-ok", t);
+    const addWarn = (t) => appendLine("line-warn", t);
+    const addErr = (t) => appendLine("line-err", t);
+    const addDm = (t) => appendLine("line-dm", t);
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCh4eulvX7UPppV6NN-VeDS6ufKIz-YtpM",
+      authDomain: "chatrooms-8ffff.firebaseapp.com",
+      databaseURL: "https://chatrooms-8ffff-default-rtdb.firebaseio.com",
+      projectId: "chatrooms-8ffff",
+      storageBucket: "chatrooms-8ffff.firebasestorage.app",
+      messagingSenderId: "359862977288",
+      appId: "1:359862977288:web:b375d4a68bf6e57f5fa2bd",
+      measurementId: "G-PBW55K7BM1"
+    };
+
+    const hasValidConfig = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.databaseURL);
+    if (!hasValidConfig) {
+      hdrUid.textContent = "config-missing";
+      addErr("Missing firebaseConfig: paste your real apiKey, authDomain, databaseURL, projectId, and appId into index.html before deploying.");
+    }
+
+    const app = hasValidConfig ? initializeApp(firebaseConfig) : null;
+    const auth = app ? getAuth(app) : null;
+    const db = app ? getDatabase(app) : null;
+
+    const MAX_SKIP = 32;
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+
     const history = [];
     let histIdx = -1;
     let activeUid = null;
@@ -264,19 +285,6 @@
     const pendingInvites = new Map();
     const roomEpochs = new Map(); // roomCode -> Map(epoch -> CryptoKey)
     const roomCurrentEpoch = new Map(); // roomCode -> number
-
-    function appendLine(cls, text) {
-      const span = document.createElement("span");
-      span.className = cls;
-      span.textContent = `[${new Date().toISOString().slice(11, 19)}] ${text}\n`;
-      logEl.appendChild(span);
-      logEl.scrollTop = logEl.scrollHeight;
-    }
-    const addSys = (t) => appendLine("line-sys", t);
-    const addOk = (t) => appendLine("line-ok", t);
-    const addWarn = (t) => appendLine("line-warn", t);
-    const addErr = (t) => appendLine("line-err", t);
-    const addDm = (t) => appendLine("line-dm", t);
 
     function bytesToB64(bytes) {
       let out = "";
@@ -342,8 +350,10 @@
       pendingInvites.clear();
       renderSidebar();
       addWarn("vault wiped locally; reloading identity keys…");
-      activeKeys = await ensureIdentityKeys(activeUid);
-      hdrFp.textContent = (await jwkFp(activeKeys.signJwk)).slice(0, 8);
+      if (activeUid && db) {
+        activeKeys = await ensureIdentityKeys(activeUid);
+        hdrFp.textContent = (await jwkFp(activeKeys.signJwk)).slice(0, 8);
+      }
     }
 
     // Local Friend Cache + Hashed idIndex Lookup
@@ -753,6 +763,15 @@
         addSys("/whoami | /status | /friends | /add <uid|id> [name] | /dm <uid|id> <msg> | /room-create <code> | /request-join <code> | /approve <code> <uid> | /revoke <code> <uid> | /rotate-room <code> | /room <code> <msg> | /verify <uid> | /pin-key <uid> <fp> | /reset-ratchet <uid> | /export-pins | /import-pins <json> | /ntfy <topic|off> | /lock");
         return;
       }
+      if (line === "/lock") {
+        locked = true;
+        lockOverlay.classList.add("active");
+        return;
+      }
+      if (!hasValidConfig || !db) {
+        addErr("Firebase is not configured yet. Paste your real firebaseConfig values into index.html.");
+        return;
+      }
       if (line === "/whoami") {
         addOk(`uid=${activeUid} id=#${myPersonalId} signFp=${await jwkFp(activeKeys.signJwk)}`);
         return;
@@ -786,11 +805,6 @@
         }
         renderSidebar();
         addOk(`imported ${count} pinned keys`);
-        return;
-      }
-      if (line === "/lock") {
-        locked = true;
-        lockOverlay.classList.add("active");
         return;
       }
       if (line.startsWith("/add ")) {
@@ -940,27 +954,29 @@
       });
     });
 
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) { await signInAnonymously(auth); return; }
-      activeUid = user.uid;
-      hdrUid.textContent = `${activeUid.slice(0, 10)}…`;
-      activeKeys = await ensureIdentityKeys(activeUid);
-      myPersonalId = await ensurePersonalId(activeUid);
-      hdrId.textContent = `#${myPersonalId}`;
-      hdrFp.textContent = (await jwkFp(activeKeys.signJwk)).slice(0, 8);
-      renderSidebar();
+    if (hasValidConfig && auth && db) {
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) { await signInAnonymously(auth); return; }
+        activeUid = user.uid;
+        hdrUid.textContent = `${activeUid.slice(0, 10)}…`;
+        activeKeys = await ensureIdentityKeys(activeUid);
+        myPersonalId = await ensurePersonalId(activeUid);
+        hdrId.textContent = `#${myPersonalId}`;
+        hdrFp.textContent = (await jwkFp(activeKeys.signJwk)).slice(0, 8);
+        renderSidebar();
 
-      const cached = loadFriends(activeUid);
-      cached.forEach((f) => watchThread(f.uid));
-      addOk(`ready as ${activeUid} (#${myPersonalId})`);
+        const cached = loadFriends(activeUid);
+        cached.forEach((f) => watchThread(f.uid));
+        addOk(`ready as ${activeUid} (#${myPersonalId})`);
 
-      onChildAdded(ref(db, `users/${activeUid}/notifications`), (snap) => {
-        alertCount += 1;
-        hdrAlerts.textContent = String(alertCount);
-        const n = snap.val();
-        if (n?.senderUid) watchThread(n.senderUid);
+        onChildAdded(ref(db, `users/${activeUid}/notifications`), (snap) => {
+          alertCount += 1;
+          hdrAlerts.textContent = String(alertCount);
+          const n = snap.val();
+          if (n?.senderUid) watchThread(n.senderUid);
+        });
       });
-    });
+    }
   </script>
 </body>
 </html>
