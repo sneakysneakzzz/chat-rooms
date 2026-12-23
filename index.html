@@ -27,7 +27,7 @@
     }
     .shell {
       display: grid;
-      grid-template-rows: auto 1fr auto auto;
+      grid-template-rows: auto auto 1fr auto auto;
       height: 100%;
       max-width: 1280px;
       margin: 0 auto;
@@ -47,9 +47,48 @@
     .brand { color: var(--accent); font-weight: 700; letter-spacing: 0.04em; }
     .meta { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 12px; }
     .meta strong { color: var(--fg); font-weight: 600; }
+    .action-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 14px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .action-toolbar input {
+      padding: 5px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      font: inherit;
+      border-radius: 3px;
+      outline: none;
+    }
+    .action-toolbar input:focus { border-color: var(--accent); }
+    .friend-search { flex: 1 1 220px; min-width: 160px; }
+    .room-input { width: 135px; }
+    .btn {
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: var(--panel);
+      color: var(--fg);
+      font: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary {
+      background: var(--accent);
+      color: #061009;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
     .workspace {
       display: grid;
-      grid-template-columns: 1fr 270px;
+      grid-template-columns: 1fr 290px;
       min-height: 0;
     }
     @media (max-width: 880px) {
@@ -78,7 +117,7 @@
       letter-spacing: 0.08em;
     }
     aside h3:first-child { margin-top: 0; }
-    .side-list { display: flex; flex-direction: column; gap: 5px; }
+    .side-list { display: flex; flex-direction: column; gap: 6px; }
     .side-item {
       padding: 6px 8px;
       background: var(--panel-2);
@@ -87,7 +126,27 @@
       cursor: pointer;
     }
     .side-item:hover { border-color: var(--accent); }
+    .side-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+    }
     .side-sub { color: var(--muted); font-size: 11px; }
+    .mini-btn {
+      padding: 3px 7px;
+      background: var(--accent);
+      color: #061009;
+      border: 0;
+      border-radius: 2px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
     .line-sys { color: var(--muted); }
     .line-ok { color: var(--accent); }
     .line-warn { color: var(--warn); }
@@ -148,11 +207,7 @@
       padding: 22px;
       border-radius: 4px;
     }
-    .auth-tabs {
-      display: flex;
-      gap: 8px;
-      margin: 12px 0 14px;
-    }
+    .auth-tabs { display: flex; gap: 8px; margin: 12px 0 14px; }
     .auth-tab {
       flex: 1;
       padding: 7px 10px;
@@ -162,23 +217,9 @@
       font: inherit;
       cursor: pointer;
     }
-    .auth-tab.active {
-      border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 700;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      margin-bottom: 12px;
-    }
-    .field label {
-      font-size: 11px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
+    .auth-tab.active { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
     .field input {
       padding: 9px 10px;
       background: var(--bg);
@@ -189,12 +230,7 @@
       outline: none;
     }
     .field input:focus { border-color: var(--accent); }
-    .auth-status {
-      min-height: 18px;
-      font-size: 12px;
-      color: var(--err);
-      margin-bottom: 8px;
-    }
+    .auth-status { min-height: 18px; font-size: 12px; color: var(--err); margin-bottom: 8px; }
     .lock-card button, .auth-card button[type="submit"] {
       margin-top: 8px;
       margin-right: 8px;
@@ -206,15 +242,8 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .lock-card button.danger {
-      background: var(--err);
-      color: #140505;
-    }
-    .lock-card button.secondary {
-      background: var(--panel-2);
-      color: var(--fg);
-      border: 1px solid var(--border);
-    }
+    .lock-card button.danger { background: var(--err); color: #140505; }
+    .lock-card button.secondary { background: var(--panel-2); color: var(--fg); border: 1px solid var(--border); }
   </style>
 </head>
 <body>
@@ -255,6 +284,17 @@
         <span>relay: <strong id="hdr-relay">rtdb-only</strong></span>
       </div>
     </header>
+
+    <div class="action-toolbar">
+      <input id="friend-search" class="friend-search" type="text" autocomplete="off" placeholder="Search / add friend by #id, nickname, or UID…" />
+      <input id="friend-label" class="room-input" type="text" autocomplete="off" placeholder="label (opt)" />
+      <button class="btn primary" id="add-friend-btn" type="button">Add Friend</button>
+
+      <input id="room-code-input" class="room-input" type="text" autocomplete="off" placeholder="room code" />
+      <button class="btn" id="create-room-btn" type="button">Create Room</button>
+      <button class="btn" id="join-room-btn" type="button">Join Room</button>
+      <button class="btn" id="notify-perm-btn" type="button">Notify: Auto</button>
+    </div>
 
     <div class="workspace">
       <pre id="log" aria-live="polite"></pre>
@@ -303,11 +343,29 @@
       signInWithEmailAndPassword,
       signOut
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-    import { getDatabase, ref, get, set, push, update, remove, onChildAdded, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
+    import {
+      getDatabase,
+      ref,
+      get,
+      set,
+      push,
+      update,
+      remove,
+      onChildAdded,
+      onDisconnect,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
 
     const logEl = document.getElementById("log");
     const cmdEl = document.getElementById("cmd");
     const formEl = document.getElementById("cmd-form");
+    const friendSearchEl = document.getElementById("friend-search");
+    const friendLabelEl = document.getElementById("friend-label");
+    const addFriendBtn = document.getElementById("add-friend-btn");
+    const roomCodeInputEl = document.getElementById("room-code-input");
+    const createRoomBtn = document.getElementById("create-room-btn");
+    const joinRoomBtn = document.getElementById("join-room-btn");
+    const notifyPermBtn = document.getElementById("notify-perm-btn");
     const authOverlay = document.getElementById("auth-overlay");
     const authForm = document.getElementById("auth-form");
     const authNickEl = document.getElementById("auth-nick");
@@ -411,6 +469,32 @@
       return `${nick}@id.terminal.beer`;
     }
 
+    function updateNotifyButton() {
+      if (!("Notification" in window)) {
+        notifyPermBtn.textContent = "Notify: N/A";
+        return;
+      }
+      notifyPermBtn.textContent = `Notify: ${Notification.permission}`;
+    }
+
+    async function requestDesktopNotifications() {
+      if (!("Notification" in window)) return addWarn("Desktop notifications unsupported in this browser.");
+      if (Notification.permission === "default") {
+        await Notification.requestPermission();
+      }
+      updateNotifyButton();
+      addSys(`desktop notification permission: ${Notification.permission}`);
+    }
+
+    function triggerDesktopAlert(title, body) {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      try {
+        new Notification(title, { body });
+      } catch {
+        // ignore blocked notification constructor
+      }
+    }
+
     // IndexedDB Vault
     function openVault() {
       return new Promise((res, rej) => {
@@ -435,6 +519,18 @@
         const r = v === null ? store.delete(k) : store.put(v, k);
         r.onsuccess = () => res();
         r.onerror = () => rej(r.error);
+      });
+    }
+    async function idbListKeys() {
+      const idb = await openVault();
+      return new Promise((res, rej) => {
+        const keys = [];
+        const req = idb.transaction("kv", "readonly").objectStore("kv").openCursor();
+        req.onsuccess = (e) => {
+          const cur = e.target.result;
+          if (cur) { keys.push(cur.key); cur.continue(); } else res(keys);
+        };
+        req.onerror = () => rej(req.error);
       });
     }
     async function wipeVault() {
@@ -466,6 +562,105 @@
       }
     }
 
+    // Encrypted Vault Backup / Restore (PBKDF2 + AES-GCM)
+    async function deriveBackupKey(passphrase, saltBytes) {
+      const base = await crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: saltBytes, iterations: 150000, hash: "SHA-256" },
+        base,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function exportEncryptedVault(passphrase) {
+      if (!passphrase || passphrase.length < 6) throw new Error("Provide a backup passphrase (min 6 chars).");
+      const allKeys = await idbListKeys();
+      const kv = {};
+      for (const k of allKeys) {
+        if (typeof k === "string" && k.includes(activeUid)) {
+          const val = await idbGet(k);
+          if (val && typeof val === "object" && val.privateKey) continue; // skip non-extractable CryptoKeyPairs
+          kv[k] = val;
+        }
+      }
+      const pins = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(`pin:${activeUid}:`)) pins[k] = localStorage.getItem(k);
+      }
+      const payload = JSON.stringify({
+        v: 1,
+        uid: activeUid,
+        nick: activeNick,
+        pid: myPersonalId,
+        friends: loadFriends(activeUid),
+        pins,
+        kv
+      });
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveBackupKey(passphrase, salt);
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(payload)));
+      return JSON.stringify({ s: bytesToB64(salt), iv: bytesToB64(iv), ct: bytesToB64(ct) });
+    }
+
+    async function importEncryptedVault(passphrase, rawJson) {
+      const pkg = JSON.parse(rawJson);
+      const salt = b64ToBytes(pkg.s);
+      const iv = b64ToBytes(pkg.iv);
+      const ct = b64ToBytes(pkg.ct);
+      const key = await deriveBackupKey(passphrase, salt);
+      const plain = dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct));
+      const data = JSON.parse(plain);
+      if (Array.isArray(data.friends)) {
+        localStorage.setItem(friendCacheKey(activeUid), JSON.stringify(data.friends));
+        if (db) await set(ref(db, `users/${activeUid}/friends`), data.friends);
+      }
+      if (data.pins) {
+        for (const [k, v] of Object.entries(data.pins)) localStorage.setItem(k, v);
+      }
+      if (data.kv) {
+        for (const [k, v] of Object.entries(data.kv)) await idbSet(k, v);
+      }
+      renderSidebar();
+      addOk(`restored vault backup (${Object.keys(data.kv || {}).length} ratchet entries, ${(data.friends || []).length} peers)`);
+    }
+
+    // Presence & RTDB Sync
+    async function setupPresenceAndSync(uid, nick) {
+      const presRef = ref(db, `users/${uid}/presence`);
+      await set(presRef, { online: true, nick, at: serverTimestamp() });
+      onDisconnect(presRef).set({ online: false, nick, at: serverTimestamp() });
+
+      const remoteFriendsSnap = await get(ref(db, `users/${uid}/friends`));
+      if (remoteFriendsSnap.exists()) {
+        const remoteList = Object.values(remoteFriendsSnap.val() || {});
+        const localList = loadFriends(uid);
+        const merged = new Map(localList.map((f) => [f.uid, f]));
+        for (const f of remoteList) {
+          if (f?.uid) merged.set(f.uid, { ...merged.get(f.uid), ...f });
+        }
+        localStorage.setItem(friendCacheKey(uid), JSON.stringify([...merged.values()]));
+      }
+      await syncFriendsToRtdb(uid);
+    }
+
+    async function syncFriendsToRtdb(uid) {
+      if (!db || !uid) return;
+      const list = loadFriends(uid);
+      const map = {};
+      for (const f of list) map[f.uid] = f;
+      await set(ref(db, `users/${uid}/friends`), map);
+    }
+
+    async function recordRecent(uid, entry) {
+      if (!db || !uid) return;
+      const recRef = push(ref(db, `users/${uid}/recents`));
+      await set(recRef, { ...entry, at: serverTimestamp() });
+    }
+
     // Local Friend Cache + Hashed idIndex Lookup
     const friendCacheKey = (uid) => `terminal.beer:friends:${uid}`;
     function loadFriends(uid) {
@@ -482,6 +677,7 @@
       };
       if (i >= 0) list[i] = { ...list[i], ...row }; else list.push(row);
       localStorage.setItem(friendCacheKey(uid), JSON.stringify(list));
+      syncFriendsToRtdb(uid).catch(() => {});
       renderSidebar();
       return row;
     }
@@ -513,38 +709,70 @@
     async function resolvePeer(query) {
       const q = String(query || "").trim();
       const cached = loadFriends(activeUid);
-      const hit = cached.find((f) => f.uid === q || (f.personalId && f.personalId === q.replace(/^#/, "")));
+      const cleanQ = q.replace(/^#/, "").toLowerCase();
+      const hit = cached.find((f) =>
+        f.uid === q ||
+        (f.personalId && f.personalId === cleanQ) ||
+        (f.username && f.username.toLowerCase() === cleanQ)
+      );
       if (hit) return hit.uid;
-      const cleanId = q.replace(/^#/, "");
-      if (/^\d{6}$/.test(cleanId)) {
-        const snap = await get(ref(db, `idIndex/${await hashLookupId(cleanId)}`));
+      if (/^\d{6}$/.test(cleanQ)) {
+        const snap = await get(ref(db, `idIndex/${await hashLookupId(cleanQ)}`));
         if (snap.exists()) {
-          saveFriend(activeUid, { uid: snap.val().uid, personalId: cleanId });
-          return snap.val().uid;
+          const uid = snap.val().uid;
+          const nick = (await get(ref(db, `users/${uid}/nickname`))).val() || uid.slice(0, 8);
+          saveFriend(activeUid, { uid, username: nick, personalId: cleanQ });
+          return uid;
         }
       }
       return q;
     }
 
     function renderSidebar() {
-      const peers = loadFriends(activeUid || "");
+      const filterQ = (friendSearchEl.value || "").trim().toLowerCase().replace(/^#/, "");
+      const peers = loadFriends(activeUid || "").filter((p) => {
+        if (!filterQ) return true;
+        return (
+          (p.username || "").toLowerCase().includes(filterQ) ||
+          (p.personalId || "").includes(filterQ) ||
+          (p.uid || "").toLowerCase().includes(filterQ)
+        );
+      });
       sidePeers.innerHTML = peers.map((p) => {
         const pin = localStorage.getItem(`pin:${activeUid}:${p.uid}`);
         return `<div class="side-item" data-fill="/dm ${p.uid} ">
           <div>${p.username}${p.personalId ? ` #${p.personalId}` : ""}</div>
           <div class="side-sub">${p.uid.slice(0, 10)}… · ${pin ? `pin:${pin.slice(0, 6)}` : "unpinned"}</div>
         </div>`;
-      }).join("") || `<div class="side-sub">no cached peers</div>`;
+      }).join("") || `<div class="side-sub">no matching peers</div>`;
 
       sideRooms.innerHTML = [...subscribedRooms].map((r) => {
         const ep = roomCurrentEpoch.get(r) ?? 0;
         return `<div class="side-item" data-fill="/room ${r} ">#${r} (epoch ${ep})</div>`;
       }).join("") || `<div class="side-sub">none</div>`;
 
-      sideInvites.innerHTML = [...pendingInvites.entries()].map(([code, uid]) => `<div class="side-item" data-fill="/approve ${code} ${uid}">#${code} &lt;- ${uid.slice(0, 8)}…</div>`).join("") || `<div class="side-sub">none</div>`;
+      sideInvites.innerHTML = [...pendingInvites.entries()].map(([key, uid]) => {
+        const code = key.split(":")[0];
+        return `<div class="side-row">
+          <div>
+            <div>#${code}</div>
+            <div class="side-sub">${uid.slice(0, 10)}…</div>
+          </div>
+          <button class="mini-btn" type="button" data-approve-code="${code}" data-approve-uid="${uid}">Approve</button>
+        </div>`;
+      }).join("") || `<div class="side-sub">none</div>`;
 
       document.querySelectorAll(".side-item[data-fill]").forEach((el) => {
         el.onclick = () => { cmdEl.value = el.dataset.fill; cmdEl.focus(); };
+      });
+      document.querySelectorAll("[data-approve-code]").forEach((btn) => {
+        btn.onclick = async () => {
+          try {
+            await executeCommand(`/approve ${btn.dataset.approveCode} ${btn.dataset.approveUid}`);
+          } catch (err) {
+            addErr(err.message);
+          }
+        };
       });
     }
 
@@ -652,6 +880,7 @@
         [`dms/${tid}/messages/${msgRef.key}`]: { enc: { ...env, sig: bytesToB64(sig) }, at: ts }
       });
       saveFriend(activeUid, { uid: peerUid });
+      recordRecent(activeUid, { type: "dm", peerUid }).catch(() => {});
     }
 
     async function decryptDm(tid, record) {
@@ -727,6 +956,7 @@
           const payload = await decryptDm(tid, rec);
           if (rec?.enc?.from !== activeUid) {
             addDm(`[DM ${peerUid.slice(0, 8)}] ${payload.text}`);
+            triggerDesktopAlert(`terminal.beer DM`, `${peerUid.slice(0, 8)}: ${payload.text}`);
             if (ntfyTopic) {
               fetch(`https://ntfy.sh/${encodeURIComponent(ntfyTopic)}`, { method: "POST", body: "v3 dm" }).catch(() => {});
             }
@@ -809,7 +1039,7 @@
         onChildAdded(ref(db, `rooms/${roomCode}/pending`), (snap) => {
           pendingInvites.set(`${roomCode}:${snap.key}`, snap.key);
           renderSidebar();
-          addSys(`[INVITE #${roomCode}] ${snap.key} requested access (run /approve ${roomCode} ${snap.key})`);
+          addSys(`[INVITE #${roomCode}] ${snap.key} requested access (click Approve or run /approve ${roomCode} ${snap.key})`);
         });
         onChildAdded(ref(db, `rooms/${roomCode}/keys`), async (epSnap) => {
           const ep = Number(epSnap.key);
@@ -872,6 +1102,7 @@
       env.ct = bytesToB64(new Uint8Array(ctBuf));
       const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, activeKeys.sign.privateKey, authBytes(env)));
       await push(ref(db, `rooms/${roomCode}/messages`), { enc: { ...env, sig: bytesToB64(sig) }, at: serverTimestamp() });
+      recordRecent(activeUid, { type: "room", roomCode }).catch(() => {});
     }
 
     async function executeCommand(raw) {
@@ -881,7 +1112,7 @@
       histIdx = -1;
 
       if (line === "/help") {
-        addSys("/whoami | /status | /friends | /add <uid|id> [name] | /dm <uid|id> <msg> | /room-create <code> | /request-join <code> | /approve <code> <uid> | /revoke <code> <uid> | /rotate-room <code> | /room <code> <msg> | /verify <uid> | /pin-key <uid> <fp> | /reset-ratchet <uid> | /export-pins | /import-pins <json> | /ntfy <topic|off> | /lock | /logout");
+        addSys("/whoami | /status | /friends | /add <uid|id|nick> [name] | /dm <uid|id> <msg> | /room-create <code> | /request-join <code> | /approve <code> <uid> | /revoke <code> <uid> | /rotate-room <code> | /room <code> <msg> | /verify <uid> | /pin-key <uid> <fp> | /reset-ratchet <uid> | /export-pins | /import-pins <json> | /export-vault <pass> | /import-vault <pass> <json> | /ntfy <topic|off> | /lock | /logout");
         return;
       }
       if (line === "/lock") {
@@ -934,6 +1165,18 @@
         }
         renderSidebar();
         addOk(`imported ${count} pinned keys`);
+        return;
+      }
+      if (line.startsWith("/export-vault ")) {
+        const pass = line.slice("/export-vault ".length).trim();
+        addOk(await exportEncryptedVault(pass));
+        return;
+      }
+      if (line.startsWith("/import-vault ")) {
+        const rest = line.slice("/import-vault ".length).trim();
+        const sp = rest.indexOf(" ");
+        if (sp <= 0) return addErr("usage: /import-vault <passphrase> <json>");
+        await importEncryptedVault(rest.slice(0, sp), rest.slice(sp + 1).trim());
         return;
       }
       if (line.startsWith("/add ")) {
@@ -1039,6 +1282,33 @@
       addErr(`unknown command: ${line}`);
     }
 
+    // Toolbar actions
+    friendSearchEl.addEventListener("input", () => renderSidebar());
+    addFriendBtn.addEventListener("click", async () => {
+      const q = friendSearchEl.value.trim();
+      const label = friendLabelEl.value.trim();
+      if (!q) return addErr("enter a #id, nickname, or UID to add");
+      try {
+        await executeCommand(`/add ${q}${label ? ` ${label}` : ""}`);
+        friendLabelEl.value = "";
+      } catch (err) {
+        addErr(err.message);
+      }
+    });
+    createRoomBtn.addEventListener("click", async () => {
+      const code = roomCodeInputEl.value.trim();
+      if (!code) return addErr("enter a room code");
+      try { await executeCommand(`/room-create ${code}`); } catch (err) { addErr(err.message); }
+    });
+    joinRoomBtn.addEventListener("click", async () => {
+      const code = roomCodeInputEl.value.trim();
+      if (!code) return addErr("enter a room code");
+      try { await executeCommand(`/request-join ${code}`); } catch (err) { addErr(err.message); }
+    });
+    notifyPermBtn.addEventListener("click", () => {
+      requestDesktopNotifications().catch((err) => addErr(err.message));
+    });
+
     // Auth Gate Tabs & Submit
     document.querySelectorAll(".auth-tab").forEach((tab) => {
       tab.addEventListener("click", () => {
@@ -1124,6 +1394,8 @@
       });
     });
 
+    updateNotifyButton();
+
     if (hasValidConfig && auth && db) {
       onAuthStateChanged(auth, async (user) => {
         if (!user) {
@@ -1152,6 +1424,7 @@
           hdrUid.textContent = `${activeUid.slice(0, 10)}…`;
           activeKeys = await ensureIdentityKeys(activeUid);
           myPersonalId = await ensurePersonalId(activeUid, activeNick);
+          await setupPresenceAndSync(activeUid, activeNick);
           hdrId.textContent = `#${myPersonalId}`;
           hdrFp.textContent = (await jwkFp(activeKeys.signJwk)).slice(0, 8);
           authOverlay.classList.remove("active");
@@ -1167,7 +1440,10 @@
               alertCount += 1;
               hdrAlerts.textContent = String(alertCount);
               const n = snap.val();
-              if (n?.senderUid) watchThread(n.senderUid);
+              if (n?.senderUid) {
+                watchThread(n.senderUid);
+                triggerDesktopAlert("terminal.beer", `New ${n.kind || "dm"} from ${n.senderUid.slice(0, 8)}`);
+              }
             });
           }
         } catch (err) {
