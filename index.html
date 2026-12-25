@@ -183,7 +183,10 @@
             <div class="card" style="margin-bottom:0;">
               <div class="card-hdr">
                 <span>private chat by personal ID</span>
-                <span id="dmPeerLabel">none selected</span>
+                <div class="row">
+                  <span id="dmPeerLabel">none selected</span>
+                  <button id="deleteDmBtn" class="danger" style="padding:3px 8px;display:none;">clear chat</button>
+                </div>
               </div>
               <div class="row">
                 <input id="dmIdInput" class="grow" inputmode="numeric" placeholder="enter personal ID (00-000-000)" />
@@ -233,7 +236,7 @@
               <input id="ntfyTopicInput" class="grow" placeholder="ntfy.sh topic (iOS/Android)" />
               <button id="saveNtfyBtn">save</button>
             </div>
-            <div id="notifList" class="muted">no notifications.</div>
+            <div id="notifList" class="muted">auto-clears when site is open.</div>
           </div>
         </div>
       </div>
@@ -255,6 +258,7 @@
       measurementId: "G-PBW55K7BM1"
     };
 
+    const VAPID_PUBLIC_KEY = "YOUR_PUBLIC_VAPID_KEY";
     const db = getDatabase(initializeApp(firebaseConfig));
     const clientId = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
       ? crypto.randomUUID()
@@ -472,6 +476,28 @@
       try { swReg = await navigator.serviceWorker.register("./sw.js"); return swReg; } catch { return null; }
     }
 
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = atob(base64);
+      return Uint8Array.from([...rawData].map((ch) => ch.charCodeAt(0)));
+    }
+
+    async function subscribeWebPush() {
+      if (!accountUser || !("PushManager" in window)) return;
+      if (VAPID_PUBLIC_KEY === "YOUR_PUBLIC_VAPID_KEY") return;
+      const reg = swReg || (await registerServiceWorkerIfPossible());
+      if (!reg) return;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+      await set(ref(db, `users/${normUser(accountUser)}/pushSub`), sub.toJSON()).catch(() => {});
+    }
+
     function refreshNotifBanner() {
       const banner = $("notifBanner");
       if (!accountUser) { banner.style.display = "none"; return; }
@@ -500,6 +526,7 @@
       unlockAudio(); playTextTone();
       await registerServiceWorkerIfPossible();
       if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission().catch(() => "denied");
+      if ("Notification" in window && Notification.permission === "granted") await subscribeWebPush().catch(() => {});
       refreshNotifBanner();
     };
 
@@ -570,12 +597,11 @@
       } catch {}
     }
 
-    function showToast(text, room = null, notifId = null, dmPeerKey = null) {
+    function showToast(text, room = null, dmPeerKey = null) {
       const el = document.createElement("div");
       el.className = "toast"; el.textContent = text;
-      el.onclick = async () => {
+      el.onclick = () => {
         stopRingtone();
-        if (accountUser && notifId) await update(ref(db, `users/${normUser(accountUser)}/notifications/${notifId}`), { read: true }).catch(() => {});
         if (room) { setActiveTab("rooms"); $("roomCode").value = room; $("joinBtn").click(); }
         else if (dmPeerKey) { setActiveTab("dm"); openDmThread(dmPeerKey); }
         el.remove();
@@ -642,6 +668,7 @@
 
       activeDmPeer = info;
       $("dmPeerLabel").textContent = `${info.username} (${info.personalId || "?"})`;
+      $("deleteDmBtn").style.display = "inline-block";
       $("dmStatusMsg").textContent = "";
       renderRecents();
 
@@ -678,6 +705,23 @@
         $("dmLog").scrollTop = $("dmLog").scrollHeight;
       });
     }
+
+    $("deleteDmBtn").onclick = async () => {
+      if (!accountUser || !activeDmPeer) return;
+      const myKey = normUser(accountUser);
+      const peerKey = activeDmPeer.userKey;
+      const tid = dmThreadId(myKey, peerKey);
+      if (dmUnsub) { dmUnsub(); dmUnsub = null; }
+      await remove(ref(db, `dms/${tid}`)).catch(() => {});
+      await remove(ref(db, `users/${myKey}/recents/${peerKey}`)).catch(() => {});
+      await remove(ref(db, `users/${peerKey}/recents/${myKey}`)).catch(() => {});
+      activeDmPeer = null;
+      $("dmPeerLabel").textContent = "none selected";
+      $("deleteDmBtn").style.display = "none";
+      $("dmLog").innerHTML = "";
+      $("dmStatusMsg").textContent = "private chat cleared.";
+      renderRecents();
+    };
 
     $("openDmBtn").onclick = async () => {
       const q = $("dmIdInput").value.trim();
@@ -762,44 +806,27 @@
         box.innerHTML = entries.join("");
       }));
 
-      userUnsubs.push(onValue(ref(db, `users/${key}/notifications`), (snap) => {
+      userUnsubs.push(onValue(ref(db, `users/${key}/notifications`), async (snap) => {
         const raw = snap.val() || {};
         const items = Object.entries(raw).sort((a, b) => (b[1]?.at || 0) - (a[1]?.at || 0));
-        const box = $("notifList");
-        let hasUnread = false;
+        if (!items.length) {
+          stopRingtone();
+          $("notifList").innerHTML = "auto-clears when site is open.";
+          return;
+        }
+        const idsToDelete = [];
         for (const [id, n] of items) {
-          if (!n.read) hasUnread = true;
+          idsToDelete.push(id);
           if (!knownNotifIds.has(id)) {
             knownNotifIds.add(id);
-            if (!n.read) {
-              const msg = n.text || "new notification";
-              showToast(msg, n.room || null, id, n.dmPeerKey || null);
-              showSystemNotif(msg, n.room || null, n.dmPeerKey || null);
-            }
+            const msg = n.text || "new notification";
+            showToast(msg, n.room || null, n.dmPeerKey || null);
+            showSystemNotif(msg, n.room || null, n.dmPeerKey || null);
           }
         }
-        if (!hasUnread) stopRingtone();
-        if (!items.length) { box.innerHTML = "no notifications."; return; }
-        box.innerHTML = "";
-        items.forEach(([id, n]) => {
-          const row = document.createElement("div"); row.className = "list-item";
-          const span = document.createElement("span"); span.textContent = `${n.read ? "" : "[NEW] "}${n.text}`;
-          row.appendChild(span);
-          const actions = document.createElement("div"); actions.className = "row";
-          if (n.room) {
-            const joinBtn = document.createElement("button"); joinBtn.textContent = "join"; joinBtn.style.padding = "3px 7px";
-            joinBtn.onclick = async () => { stopRingtone(); await update(ref(db, `users/${key}/notifications/${id}`), { read: true }); setActiveTab("rooms"); $("roomCode").value = n.room; $("joinBtn").click(); };
-            actions.appendChild(joinBtn);
-          } else if (n.dmPeerKey) {
-            const openBtn = document.createElement("button"); openBtn.textContent = "dm"; openBtn.style.padding = "3px 7px";
-            openBtn.onclick = async () => { stopRingtone(); await update(ref(db, `users/${key}/notifications/${id}`), { read: true }); setActiveTab("dm"); openDmThread(n.dmPeerKey); };
-            actions.appendChild(openBtn);
-          }
-          const delBtn = document.createElement("button"); delBtn.textContent = "x"; delBtn.style.padding = "3px 7px";
-          delBtn.onclick = async () => { await remove(ref(db, `users/${key}/notifications/${id}`)); stopRingtone(); };
-          actions.appendChild(delBtn);
-          row.appendChild(actions); box.appendChild(row);
-        });
+        $("notifList").innerHTML = items.map(([, n]) => `<div class="list-item"><span>${esc(n.text || "notification")}</span></div>`).join("");
+        await Promise.all(idsToDelete.map((id) => remove(ref(db, `users/${key}/notifications/${id}`)).catch(() => {})));
+        setTimeout(stopRingtone, 2500);
       }));
     }
 
@@ -822,6 +849,7 @@
       $("myIdBadge").style.display = "inline-block"; $("myIdBadge").textContent = `ID: ${formattedId}`;
       $("logoutBtn").style.display = "inline-block";
       await registerServiceWorkerIfPossible();
+      if ("Notification" in window && Notification.permission === "granted") await subscribeWebPush().catch(() => {});
       refreshNotifBanner();
       bindAccountListeners(username);
     }
@@ -889,6 +917,7 @@
       if (dmUnsub) { dmUnsub(); dmUnsub = null; }
       if (presenceTimer) clearInterval(presenceTimer);
       accountUser = null; myPersonalId = null; activeDmPeer = null; recentsData = {};
+      $("deleteDmBtn").style.display = "none";
       returnToLobby("");
       $("notifBanner").style.display = "none"; $("appView").style.display = "none"; $("authView").style.display = "block";
       $("accountBadge").style.display = "none"; $("myIdBadge").style.display = "none"; $("logoutBtn").style.display = "none";
