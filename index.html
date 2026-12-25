@@ -397,7 +397,7 @@
       }
     }
 
-    // --- Audio / Tones (iOS & Android) ---
+    // --- Audio / Tones + Vibration (iOS & Android) ---
     function unlockAudio() {
       try {
         if ("audioSession" in navigator && navigator.audioSession) navigator.audioSession.type = "playback";
@@ -408,28 +408,61 @@
       } catch {}
     }
 
-    function playTone(freq = 880, dur = 0.16, vol = 0.18) {
+    function buzz(pattern) {
       try {
-        unlockAudio();
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + dur + 0.02);
+        if ("vibrate" in navigator) navigator.vibrate(pattern);
       } catch {}
     }
 
-    function playTextTone() { playTone(980, 0.14, 0.16); }
+    function playTone(freq = 880, dur = 0.28, vol = 1.0) {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const master = audioCtx.createGain();
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-24, now);
+        comp.knee.setValueAtTime(12, now);
+        comp.ratio.setValueAtTime(12, now);
+        comp.attack.setValueAtTime(0.002, now);
+        comp.release.setValueAtTime(0.15, now);
+
+        [freq, freq * 1.5].forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = i === 0 ? "sawtooth" : "square";
+          osc.frequency.setValueAtTime(f, now);
+          osc.connect(master);
+          osc.start(now);
+          osc.stop(now + dur + 0.03);
+        });
+
+        master.gain.setValueAtTime(vol * 1.6, now);
+        master.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        master.connect(comp);
+        comp.connect(audioCtx.destination);
+      } catch {}
+    }
+
+    function playTextTone() {
+      playTone(1040, 0.22, 1.0);
+      buzz([120, 60, 120]);
+    }
+
     function startRingtone() {
       if (ringtoneInterval) return;
-      const pulse = () => { playTone(740, 0.2, 0.22); setTimeout(() => playTone(988, 0.24, 0.22), 240); };
+      const pulse = () => {
+        playTone(920, 0.26, 1.0);
+        setTimeout(() => playTone(1240, 0.3, 1.0), 260);
+        buzz([300, 150, 300, 150, 300]);
+      };
       pulse();
-      ringtoneInterval = setInterval(pulse, 1600);
+      ringtoneInterval = setInterval(pulse, 1300);
     }
-    function stopRingtone() { if (ringtoneInterval) { clearInterval(ringtoneInterval); ringtoneInterval = null; } }
+
+    function stopRingtone() {
+      if (ringtoneInterval) { clearInterval(ringtoneInterval); ringtoneInterval = null; }
+      buzz(0);
+    }
 
     document.addEventListener("pointerdown", unlockAudio, { passive: true });
     document.addEventListener("keydown", unlockAudio, { passive: true });
